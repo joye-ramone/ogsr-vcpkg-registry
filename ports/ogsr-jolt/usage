@@ -1,0 +1,9 @@
+ogsr-jolt provides CMake targets:
+
+    find_package(Jolt CONFIG REQUIRED)
+    target_link_libraries(main PRIVATE Jolt::Jolt)
+
+MSBuild (vcpkg manifest mode): <Jolt/Jolt.h> first; Jolt.lib (Joltd.lib in Debug) is auto-linked. Every file that includes Jolt must
+define the library's ABI defines (JPH_VERSION_ID is checked by JPH::RegisterTypes): JPH_DEBUG_RENDERER JPH_EXTERNAL_PROFILE, in Debug
+also JPH_DEBUG, and compile with /arch:AVX2 (the triplet's flag: Jolt/Core/Core.h derives JPH_USE_AVX2, F16C, LZCNT, TZCNT, FMADD
+from __AVX2__). Set JPH::ProfileStartMeasurement / JPH::ProfileEndMeasurement before the first step.
