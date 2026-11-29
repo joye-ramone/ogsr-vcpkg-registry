@@ -12,6 +12,9 @@
 #   inactive edge takes the triangle normal whatever the movement: a box resting on a flat floor's shared edge with a deep overlap sank
 #   through it) and MeshShapeSettings::mActiveEdgesGiven (active edges from the caller: a level cut into tiles keeps its seams inactive).
 #   Both off by default (Jolt's behaviour). OGSR_Engine agent/physics_PLAN_jolt_backend.md 15.6.8.
+# - contact-impulses.patch (OGSR): ContactSettings::mReportImpulses and ContactListener::OnContactImpulses (the normal and friction
+#   impulses a contact applied in the step, reported from the velocity solve for the contacts that asked for it: element fracture reads
+#   the contact forces on its bodies, as ODE's contact feedback). Off unless a contact asks. OGSR_Engine agent/physics_PLAN_jolt_backend.md 15.7.3.
 # The JPH_* defines below are part of Jolt's ABI (JPH_VERSION_ID, checked by RegisterTypes): every engine file that includes Jolt
 # must define the same ones (see usage).
 
@@ -25,6 +28,7 @@ vcpkg_from_github(
     HEAD_REF master
     PATCHES
         active-edges.patch
+        contact-impulses.patch
 )
 
 # Jolt picks /fp:fast for MSVC unless CROSS_PLATFORM_DETERMINISTIC: keep /fp:precise without the deterministic code paths

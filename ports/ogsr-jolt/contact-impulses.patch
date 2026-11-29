@@ -1,0 +1,132 @@
+diff --git a/Jolt/Physics/Collision/ContactListener.h b/Jolt/Physics/Collision/ContactListener.h
+index ea9fb56..912d55a 100644
+--- a/Jolt/Physics/Collision/ContactListener.h
++++ b/Jolt/Physics/Collision/ContactListener.h
+@@ -48,6 +48,7 @@ public:
+ 	float					mInvInertiaScale2 = 1.0f;			///< Scale factor for the inverse inertia of body 2 (usually same as mInvMassScale2)
+ 	bool					mIsSensor;							///< If the contact should be treated as a sensor vs body contact (no collision response)
+ 	Vec3					mRelativeLinearSurfaceVelocity = Vec3::sZero(); ///< Relative linear surface velocity between the bodies (world space surface velocity of body 2 - world space surface velocity of body 1), can be used to create a conveyor belt effect
++	bool					mReportImpulses = false;			///< OGSR (contact-impulses.patch): report the impulses this contact applies in the step through ContactListener::OnContactImpulses
+ 	Vec3					mRelativeAngularSurfaceVelocity = Vec3::sZero(); ///< Relative angular surface velocity between the bodies (world space angular surface velocity of body 2 - world space angular surface velocity of body 1). Note that this angular velocity is relative to the center of mass of body 1, so if you want it relative to body 2's center of mass you need to add body 2 angular velocity x (body 1 world space center of mass - body 2 world space center of mass) to mRelativeLinearSurfaceVelocity.
+ };
+ 
+@@ -61,6 +62,23 @@ enum class ValidateResult
+ 	RejectAllContactsForThisBodyPair							///< Rejects this and any further contact points for this body pair
+ };
+ 
++/// OGSR (contact-impulses.patch): the impulses a contact constraint applied during one step (the totals of its last velocity iteration,
++/// what Jolt keeps for the warm start). Body 2 received mWorldSpaceNormal * mNormalLambda[i] at mPoints[i] and the friction
++/// mTangent1 * mFrictionLambda[0] + mTangent2 * mFrictionLambda[1] (applied at the manifold's friction centre); body 1 the opposite.
++class ContactImpulses
++{
++public:
++	static constexpr uint	cMaxPoints = 4;
++
++	Vec3					mWorldSpaceNormal;					///< From body 1 to body 2
++	Vec3					mTangent1;
++	Vec3					mTangent2;
++	RVec3					mPoints[cMaxPoints];				///< World space contact points on body 1 (before the step's position integration)
++	float					mNormalLambda[cMaxPoints];			///< Impulse along the normal per point (>= 0)
++	float					mFrictionLambda[2];					///< Impulse along mTangent1 / mTangent2
++	uint					mNumPoints;
++};
++
+ /// A listener class that receives collision contact events. It can be registered through PhysicsSystem::SetContactListener.
+ /// Only a single contact listener can be registered. A common pattern is to create a contact listener that casts Body::GetUserData
+ /// to a game object and then forwards the call to a handler specific for that game object.
+@@ -142,6 +160,11 @@ public:
+ 	/// the sub shape ID may not be valid / may not point to the same sub shape anymore.
+ 	/// If you want to know if this is the last contact between the two bodies, use PhysicsSystem::WereBodiesInContact.
+ 	virtual void			OnContactRemoved([[maybe_unused]] const SubShapeIDPair &inSubShapePair) { /* Do nothing */ }
++
++	/// OGSR (contact-impulses.patch): called after the velocity solve for every contact constraint whose OnContactAdded / OnContactPersisted
++	/// set ContactSettings::mReportImpulses, with the impulses it applied in this step. Bodies and sub shapes as in those callbacks.
++	/// Called from the solver's job threads (several at once, all bodies locked): read the bodies only, store what is needed.
++	virtual void			OnContactImpulses([[maybe_unused]] const Body &inBody1, [[maybe_unused]] const Body &inBody2, [[maybe_unused]] const SubShapeIDPair &inSubShapePair, [[maybe_unused]] const ContactImpulses &inImpulses) { /* Do nothing */ }
+ };
+ 
+ JPH_NAMESPACE_END
+diff --git a/Jolt/Physics/Constraints/ContactConstraintManager.cpp b/Jolt/Physics/Constraints/ContactConstraintManager.cpp
+index 7bc0140..e0c9cde 100644
+--- a/Jolt/Physics/Constraints/ContactConstraintManager.cpp
++++ b/Jolt/Physics/Constraints/ContactConstraintManager.cpp
+@@ -826,6 +826,7 @@ JPH_INLINE ContactConstraintManager::ContactConstraint<Type1, Type2> *ContactCon
+ 	constraint->mInvInertiaScale2 = inSettings.mInvInertiaScale2;
+ 	constraint->mCachedManifoldHandle = inCachedManifoldHandle;
+ 	constraint->mNumContactPoints = inNumContactPoints;
++	constraint->mReportImpulses = inSettings.mReportImpulses && mContactListener != nullptr;
+ 
+ #ifdef JPH_TRACK_SIMULATION_STATS
+ 	// Track new contact constraints
+@@ -1829,7 +1830,7 @@ bool ContactConstraintManager::SolveVelocityConstraints(const uint32 *inConstrai
+ }
+ 
+ template <EMotionType Type1, EMotionType Type2>
+-void ContactConstraintManager::sStoreAppliedImpulses(ContactConstraintBase &ioConstraint, ManifoldCache &inManifoldCache)
++void ContactConstraintManager::sStoreAppliedImpulses(ContactConstraintBase &ioConstraint, ManifoldCache &inManifoldCache, ContactListener *inListener)
+ {
+ 	ContactConstraint<Type1, Type2> &constraint = static_cast<ContactConstraint<Type1, Type2> &>(ioConstraint);
+ 	CachedManifold &cached_manifold = inManifoldCache.FromHandle(constraint.mCachedManifoldHandle)->GetValue();
+@@ -1844,12 +1845,31 @@ void ContactConstraintManager::sStoreAppliedImpulses(ContactConstraintBase &ioCo
+ 	cached_manifold.mFrictionLambda[0] = constraint.mFrictionConstraint1.GetTotalLambda();
+ 	cached_manifold.mFrictionLambda[1] = constraint.mFrictionConstraint2.GetTotalLambda();
+ 	cached_manifold.mAngularFrictionLambda = constraint.mAngularFrictionConstraint.GetTotalLambda();
++
++	// OGSR (contact-impulses.patch): report the applied impulses
++	if (constraint.mReportImpulses && inListener != nullptr)
++	{
++		const Body &body1 = *constraint.mBody1;
++		const Mat44 rotation1 = Mat44::sRotation(body1.GetRotation());
++		ContactImpulses impulses;
++		impulses.mWorldSpaceNormal = constraint.GetWorldSpaceNormal();
++		constraint.GetTangents(impulses.mTangent1, impulses.mTangent2);
++		impulses.mNumPoints = min(constraint.mNumContactPoints, ContactImpulses::cMaxPoints);
++		for (uint i = 0; i < impulses.mNumPoints; ++i)
++		{
++			impulses.mPoints[i] = body1.GetCenterOfMassPosition() + rotation1.Multiply3x3(Vec3::sLoadFloat3Unsafe(cached_manifold.mContactPoints[i].mPosition1));
++			impulses.mNormalLambda[i] = cached_manifold.mContactPoints[i].mNonPenetrationLambda;
++		}
++		impulses.mFrictionLambda[0] = cached_manifold.mFrictionLambda[0];
++		impulses.mFrictionLambda[1] = cached_manifold.mFrictionLambda[1];
++		inListener->OnContactImpulses(body1, *constraint.mBody2, inManifoldCache.FromHandle(constraint.mCachedManifoldHandle)->GetKey(), impulses);
++	}
+ }
+ 
+ void ContactConstraintManager::StoreAppliedImpulses(const uint32 *inConstraintOffsetBegin, const uint32 *inConstraintOffsetEnd) const
+ {
+ 	// Build dispatch table
+-	using DispatchFunc = void (*)(ContactConstraintBase &, ManifoldCache &);
++	using DispatchFunc = void (*)(ContactConstraintBase &, ManifoldCache &, ContactListener *);
+ 	static const DispatchFunc table[3][3] = {
+ 		{
+ 			nullptr, // Static vs static doesn't exist
+@@ -1885,7 +1905,7 @@ void ContactConstraintManager::StoreAppliedImpulses(const uint32 *inConstraintOf
+ 			next_constraint = nullptr;
+ 
+ 		// Dispatch to the correct templated form
+-		table[(int)constraint.mBody1->GetMotionType()][(int)constraint.mBody2->GetMotionType()](constraint, *mWriteCache);
++		table[(int)constraint.mBody1->GetMotionType()][(int)constraint.mBody2->GetMotionType()](constraint, *mWriteCache, mContactListener);
+ 	}
+ }
+ 
+diff --git a/Jolt/Physics/Constraints/ContactConstraintManager.h b/Jolt/Physics/Constraints/ContactConstraintManager.h
+index ed6f06d..76417b0 100644
+--- a/Jolt/Physics/Constraints/ContactConstraintManager.h
++++ b/Jolt/Physics/Constraints/ContactConstraintManager.h
+@@ -476,6 +476,7 @@ private:
+ 		float					mInvInertiaScale2;
+ 		uint32					mCachedManifoldHandle;
+ 		uint32					mNumContactPoints;
++		bool					mReportImpulses;					///< OGSR (contact-impulses.patch): ContactSettings::mReportImpulses
+ 	};
+ 
+ 	/// Contact constraint class, used for solving penetrations
+@@ -539,7 +540,7 @@ private:
+ 
+ 	/// Internal helper function to store lambdas applied during sSolveVelocityConstraint.
+ 	template <EMotionType Type1, EMotionType Type2>
+-	static void					sStoreAppliedImpulses(ContactConstraintBase &ioConstraint, ManifoldCache &inManifoldCache);
++	static void					sStoreAppliedImpulses(ContactConstraintBase &ioConstraint, ManifoldCache &inManifoldCache, ContactListener *inListener);
+ 
+ 	/// Internal helper function to solve a single position constraint. Templated to the motion type to reduce the amount of branches and calculations.
+ 	template <EMotionType Type1, EMotionType Type2>
