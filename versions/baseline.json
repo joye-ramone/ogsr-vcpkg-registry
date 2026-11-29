@@ -14,7 +14,7 @@
     },
     "ogsr-jolt": {
       "baseline": "2026-11-26",
-      "port-version": 2
+      "port-version": 3
     },
     "ogsr-libsquashfs": {
       "baseline": "2024-03-24",
