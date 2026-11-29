@@ -1,7 +1,7 @@
 {
   "name": "ogsr-jolt",
   "version-date": "2026-11-26",
-  "port-version": 1,
+  "port-version": 2,
   "description": "Jolt Physics (jrouwe/JoltPhysics, master after v5.7.0) for the OGSR Engine Jolt backend: static library, /fp:precise, AVX2 / FMA, external profiler hooks (Tracy), debug renderer on, RTTI on, no object stream, asserts, GPU compute, samples or tests.",
   "homepage": "https://github.com/jrouwe/JoltPhysics",
   "license": "MIT",

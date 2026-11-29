@@ -8,6 +8,10 @@
 # - JPH_DEBUG_RENDERER on (the level debug draw of bodies and constraints), JPH_OBJECT_STREAM off, asserts off, FP exceptions code off.
 # - RTTI on as in the engine (Jolt has its own RTTI; /GR keeps the vtables of classes the engine derives from the same in both).
 # - No GPU compute (DX12 / Vulkan / Metal / CPU compute), no samples, viewer, tests or performance test.
+# - active-edges.patch (OGSR): CollideShapeSettings / PhysicsSettings::mActiveEdgeMovementMaxPenetration (a deep body contact at an
+#   inactive edge takes the triangle normal whatever the movement: a box resting on a flat floor's shared edge with a deep overlap sank
+#   through it) and MeshShapeSettings::mActiveEdgesGiven (active edges from the caller: a level cut into tiles keeps its seams inactive).
+#   Both off by default (Jolt's behaviour). OGSR_Engine agent/physics_PLAN_jolt_backend.md 15.6.8.
 # The JPH_* defines below are part of Jolt's ABI (JPH_VERSION_ID, checked by RegisterTypes): every engine file that includes Jolt
 # must define the same ones (see usage).
 
@@ -19,6 +23,8 @@ vcpkg_from_github(
     REF 9e53a3f9022842df8379c0df95ebfe501465287f # v5.7.0-21
     SHA512 d653f7e1a5e8a6292426e94755e766226c6e2b4ec286fe0ed3541e1d1ec3d8f2037558e97f463647220a9b26ba6d5ea45bc4b8d57ab62a3d999d03a790eda3ee
     HEAD_REF master
+    PATCHES
+        active-edges.patch
 )
 
 # Jolt picks /fp:fast for MSVC unless CROSS_PLATFORM_DETERMINISTIC: keep /fp:precise without the deterministic code paths
