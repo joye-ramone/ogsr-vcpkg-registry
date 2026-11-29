@@ -23,6 +23,11 @@ vcpkg_from_github(
 
 # Jolt picks /fp:fast for MSVC unless CROSS_PLATFORM_DETERMINISTIC: keep /fp:precise without the deterministic code paths
 vcpkg_replace_string("${SOURCE_PATH}/Build/CMakeLists.txt" "add_compile_options(/fp:fast)" "add_compile_options(/fp:precise)")
+# Without exceptions Jolt/Core/Core.h defines _HAS_EXCEPTIONS=0 before its sources include the STL. The engine builds without /EH too but
+# keeps the STL default (_HAS_EXCEPTIONS=1: its precompiled headers include the STL first), so the STL exception classes differed between
+# Jolt.lib and the engine (link warning C4743: std::system_error's vtable 32 vs 24 bytes) and the linker kept one of the two. The engine's
+# STL configuration here too (exceptions stay off: no /EH).
+vcpkg_replace_string("${SOURCE_PATH}/Build/CMakeLists.txt" "add_compile_options(/wd4577)" "add_compile_options(/wd4577)\n\t\tadd_compile_definitions(_HAS_EXCEPTIONS=1)")
 
 vcpkg_cmake_configure(
     SOURCE_PATH "${SOURCE_PATH}/Build"
