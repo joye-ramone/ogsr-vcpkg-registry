@@ -19,7 +19,7 @@ Updating a package or adding a new one: `AGENTS.md`.
 | `ogsr-streamline` | 2.14.16 | https://github.com/NVIDIA-RTX/Streamline (SDK release archive `v2.14.16`: headers and the signed DLLs for DLSS Frame Generation, Reflex, PCL; one header fix in the portfile) |
 | `ogsr-imgui` | 1.93.0 | https://github.com/ocornut/imgui (`v1.93.0-docking`: core + docking + imgui_stdlib, no backends; `imconfig.h` with `IMGUI_ENABLE_TEST_ENGINE` item hooks and `IM_ASSERT` in Release, both defined by the consumer) |
 | `ogsr-moc` | 2026-09-07 | https://github.com/GameTechDev/MaskedOcclusionCulling (`master`: the rasterizer only, SSE4.1 / AVX2 picked at run time, per-file `/arch` as upstream requires; no CullingThreadpool, no frame recorder) |
-| `ogsr-jolt` | 2026-11-26 | https://github.com/jrouwe/JoltPhysics (`master` after `v5.7.0`: static, `/fp:precise`, AVX2 from the triplet, external profiler hooks, debug renderer, RTTI on; no object stream, asserts, GPU compute, samples or tests) |
+| `ogsr-jolt` | 2026-11-26#1 | https://github.com/jrouwe/JoltPhysics (`master` after `v5.7.0`: static, `/fp:precise`, AVX2 from the triplet, external profiler hooks, debug renderer, RTTI on, no exceptions with the engine's STL setting `_HAS_EXCEPTIONS=1`; no object stream, asserts, GPU compute, samples or tests) |
 
 Each port is pinned to one commit of its source; the exact commit is `REF` in `ports/<package>/portfile.cmake`.
 
