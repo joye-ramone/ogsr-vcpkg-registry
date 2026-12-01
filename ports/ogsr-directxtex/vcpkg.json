@@ -1,6 +1,6 @@
 {
   "name": "ogsr-directxtex",
-  "version-date": "2026-11-16",
+  "version-date": "2026-11-21",
   "description": "DirectXTex (microsoft/DirectXTex main) for OGSR Engine with one patch (LoadFromDDSStream / LoadFromDDSStreamEx and the InputStream interface, formerly the solbjorn/DirectXTex fork): static library with the Direct3D 11 runtime support, no tools, no Direct3D 12, no OpenMP.",
   "homepage": "https://github.com/microsoft/DirectXTex",
   "license": "MIT",
