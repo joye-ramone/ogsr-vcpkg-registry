@@ -1,7 +1,6 @@
 {
   "name": "ogsr-nvidia-dlss",
-  "version": "310.9.1",
-  "port-version": 1,
+  "version": "310.9.16",
   "description": "NVIDIA DLSS (NGX) headers, static NGX libraries (static CRT) and the nvngx_dlss.dll runtime from github.com/NVIDIA/DLSS, only the files OGSR Engine uses.",
   "homepage": "https://github.com/NVIDIA/DLSS",
   "license": null,

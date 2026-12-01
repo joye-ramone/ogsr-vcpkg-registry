@@ -12,7 +12,7 @@ Updating a package or adding a new one: `AGENTS.md`.
 | `ogsr-ode` | 2026-11-18 | https://github.com/joye-ramone/ode_xray (`xray_v2`) |
 | `ogsr-libsquashfs` | 2024-03-24 | https://github.com/AgentD/squashfs-tools-ng (`master`) |
 | `ogsr-directxtex` | 2026-11-21 | https://github.com/microsoft/DirectXTex (`main`, 1 OGSR patch in the port: `LoadFromDDSStream` / `InputStream`, formerly the solbjorn/DirectXTex fork) |
-| `ogsr-nvidia-dlss` | 310.9.1#1 | https://github.com/NVIDIA/DLSS (`v310.9.1`) |
+| `ogsr-nvidia-dlss` | 310.9.16 | https://github.com/NVIDIA/DLSS (`v310.9.16`) |
 | `ogsr-fidelityfx-fsr3` | 2026-11-29 | https://github.com/OGSR/FidelityFX-SDK (`release-FSR3-3.1.4-ogsr`: SDK 1.1.4, FSR 3.1.4, metarutaiga's DX11 backend) |
 | `ogsr-tracy` | 2026-11-05 | https://github.com/wolfpld/tracy (`v0.15.0`, protocol 83) |
 | `ogsr-nvrhi` | 2026-10-05#4 | https://github.com/NVIDIA-RTX/NVRHI (`main`, 22 OGSR patches in the port: D3D11 deferred command lists, native handles, binding cost, D3D12 view cache lock, D3D12 draw cost, textures a D3D12 list uses, D3D12 root signature cache lock, D3D12 viewports on a framebuffer change) |
