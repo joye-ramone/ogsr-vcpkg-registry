@@ -2,9 +2,7 @@ diff --git a/include/nvrhi/d3d12.h b/include/nvrhi/d3d12.h
 index c4b01d0..c66363f 100644
 --- a/include/nvrhi/d3d12.h
 +++ b/include/nvrhi/d3d12.h
-@@ -144,4 +144,12 @@ namespace nvrhi::d3d12
-     NVRHI_API DeviceHandle createDevice(const DeviceDesc& desc);
- 
+@@ -170,2 +170,10 @@ namespace nvrhi::d3d12
      NVRHI_API DXGI_FORMAT convertFormat(nvrhi::Format format);
 +
 +    // OGSR: the vertex and index buffers of the next draw when nothing else of the graphics state changed since the last setGraphicsState:

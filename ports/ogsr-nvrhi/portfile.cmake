@@ -58,8 +58,9 @@ vcpkg_check_linkage(ONLY_STATIC_LIBRARY)
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO NVIDIA-RTX/NVRHI
-    REF 6b96fb03e07539f08327aea76c56d55f1de9d906
-    SHA512 039c3f96edf1180e8267f801fa9585b2145a372b33ec72293369c9965f9c30ae894e0a1fd80e2eed9fa731e2580a9980b3ee9ff4b377d777d6791bd44173773b
+    # Last DX11-capable revision before upstream removed the backend.
+    REF 7094759f3fdc9818da5dd308c0cb6a1146bb72b8
+    SHA512 6bc2148af035f096ad69db15ca7b35161ec2a74750625e7bd3378087565666b999b425106adfb2cbedc0712dc813e234b8688f4d5c71ef6314bc9c4dba288ad9
     HEAD_REF main
     PATCHES
         semantic-index-base.patch

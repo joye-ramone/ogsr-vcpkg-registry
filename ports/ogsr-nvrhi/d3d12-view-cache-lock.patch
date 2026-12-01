@@ -37,9 +37,11 @@ diff --git a/src/d3d12/d3d12-upload.cpp b/src/d3d12/d3d12-upload.cpp
 index 4314f67..468f483 100644
 --- a/src/d3d12/d3d12-upload.cpp
 +++ b/src/d3d12/d3d12-upload.cpp
-@@ -225,6 +225,10 @@ namespace nvrhi::d3d12
+@@ -225,8 +225,12 @@ namespace nvrhi::d3d12
              {
                  m_CurrentChunk = createChunk(sizeToAllocate);
+                 if (m_CurrentChunk)
+                     m_ChunkBytes += m_CurrentChunk->bufferSize;
              }
 +
 +            // the chunk's buffer was not created (the device was removed, out of memory)
