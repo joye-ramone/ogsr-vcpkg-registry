@@ -29,8 +29,8 @@
       "port-version": 0
     },
     "ogsr-nvidia-dlss": {
-      "baseline": "310.9.1",
-      "port-version": 1
+      "baseline": "310.9.16",
+      "port-version": 0
     },
     "ogsr-nvrhi": {
       "baseline": "2026-10-05",
