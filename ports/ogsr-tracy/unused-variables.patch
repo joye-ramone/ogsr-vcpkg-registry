@@ -49,3 +49,13 @@ diff --git a/public/client/windows/TracyETW.cpp b/public/client/windows/TracyETW
      DWORD status = GetLastError();
      CloseHandle( hToken );    // NOTE: skipping error handling for CloseHandle()
      return ETWError( status );
+diff --git a/public/tracy/TracyD3D12.hpp b/public/tracy/TracyD3D12.hpp
+--- a/public/tracy/TracyD3D12.hpp
++++ b/public/tracy/TracyD3D12.hpp
+@@ -315,6 +315,5 @@
+             // but there's no need to block contending threads
+             if (!m_collectionMutex.try_lock()) return;
+             std::unique_lock lock (m_collectionMutex, std::adopt_lock);
+-            uint64_t targetTicket = m_queryCounter;
+             Collect(lock, m_queryCounter, false);
+         }

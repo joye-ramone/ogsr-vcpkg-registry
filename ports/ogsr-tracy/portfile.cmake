@@ -15,7 +15,7 @@ vcpkg_from_github(
     SHA512 b1c93209f19bc4f6c98606ed5c69447b299917e548f8560526c069c4689b5562a88e68abaf9fcc9fde492c95a0c60a7909c544475ca7b78f2fff63c0dad13f26
     HEAD_REF master
     PATCHES
-        unused-variables.patch # [[maybe_unused]] on variables read only by TRACY_ASSERT: the engine builds with /we4189 and NDEBUG
+        unused-variables.patch # fix unused locals, including TRACY_ASSERT-only uses: the engine builds with /we4189 and NDEBUG
 )
 
 set(VCPKG_BUILD_TYPE release) # sources only, nothing per configuration
