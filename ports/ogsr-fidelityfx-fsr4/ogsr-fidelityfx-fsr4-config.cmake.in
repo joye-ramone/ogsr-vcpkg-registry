@@ -1,0 +1,31 @@
+@PACKAGE_INIT@
+
+include("${CMAKE_CURRENT_LIST_DIR}/ogsr-fidelityfx-fsr4-targets.cmake")
+
+# AMD's loader discovers effect DLLs at runtime; they are not PE import-table
+# dependencies and therefore are not automatically copied by vcpkg applocal.
+set(_ogsr_ffx_bin "${PACKAGE_PREFIX_DIR}/bin")
+if(NOT TARGET ogsr::ffx4::loader_dx12)
+    add_library(ogsr::ffx4::loader_dx12 SHARED IMPORTED)
+    set_target_properties(ogsr::ffx4::loader_dx12 PROPERTIES
+        IMPORTED_IMPLIB "${PACKAGE_PREFIX_DIR}/lib/amd_fidelityfx_loader_dx12.lib"
+        IMPORTED_LOCATION "${_ogsr_ffx_bin}/amd_fidelityfx_loader_dx12.dll"
+        INTERFACE_INCLUDE_DIRECTORIES "${PACKAGE_PREFIX_DIR}/include/ogsr-fidelityfx-fsr4")
+    foreach(_effect upscaler framegeneration)
+        add_library(ogsr::ffx4::${_effect}_dx12 INTERFACE IMPORTED)
+        set_target_properties(ogsr::ffx4::${_effect}_dx12 PROPERTIES INTERFACE_LINK_LIBRARIES ogsr::ffx4::loader_dx12)
+    endforeach()
+    add_library(ogsr::ffx4::fsr4_dx12 INTERFACE IMPORTED)
+    set_target_properties(ogsr::ffx4::fsr4_dx12 PROPERTIES INTERFACE_LINK_LIBRARIES "ogsr::ffx4::upscaler_dx12;ogsr::ffx4::framegeneration_dx12")
+endif()
+
+set(OGSR_FFX4_RUNTIME_DLLS
+    "${_ogsr_ffx_bin}/amd_fidelityfx_loader_dx12.dll"
+    "${_ogsr_ffx_bin}/amd_fidelityfx_upscaler_dx12.dll"
+    "${_ogsr_ffx_bin}/amd_fidelityfx_framegeneration_dx12.dll")
+
+function(ogsr_ffx4_copy_runtime target)
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different ${OGSR_FFX4_RUNTIME_DLLS} "$<TARGET_FILE_DIR:${target}>"
+        VERBATIM)
+endfunction()

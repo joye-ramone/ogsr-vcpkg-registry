@@ -1,6 +1,6 @@
 # OGSR vcpkg registry
 
-vcpkg ports for the third-party libraries of OGSR Engine (forks and custom builds). All are static, Windows x64 only.
+vcpkg ports for the third-party libraries of OGSR Engine (forks and custom builds). Native libraries are static, Windows x64 only; some ports also provide vendor runtime DLLs.
 
 Updating a package or adding a new one: `AGENTS.md`.
 
@@ -14,6 +14,7 @@ Updating a package or adding a new one: `AGENTS.md`.
 | `ogsr-directxtex` | 2026-11-21 | https://github.com/microsoft/DirectXTex (`main`, 1 OGSR patch in the port: `LoadFromDDSStream` / `InputStream`, formerly the solbjorn/DirectXTex fork) |
 | `ogsr-nvidia-dlss` | 310.9.16 | https://github.com/NVIDIA/DLSS (`v310.9.16`) |
 | `ogsr-fidelityfx-fsr3` | 2026-11-29 | https://github.com/OGSR/FidelityFX-SDK (`release-FSR3-3.1.4-ogsr`: SDK 1.1.4, FSR 3.1.4, metarutaiga's DX11 backend) |
+| `ogsr-fidelityfx-fsr4` | 2026-12-01 | https://github.com/OGSR/FidelityFX-SDK (`release-FSR4-4.1-ogsr`: SDK 2.4.0, static FSR3 SR on DX11/DX12 and FG on DX12; signed FSR4 SR/FG DLLs on DX12; shaders generated during the package build) |
 | `ogsr-tracy` | 2026-11-05 | https://github.com/wolfpld/tracy (`v0.15.0`, protocol 83) |
 | `ogsr-nvrhi` | 2026-11-10 | https://github.com/NVIDIA-RTX/NVRHI (`7094759`, before DX11 removal; 22 OGSR patches in the port: D3D11 deferred command lists, native handles, binding cost, D3D12 view cache lock, D3D12 draw cost, textures a D3D12 list uses, D3D12 root signature cache lock, D3D12 viewports on a framebuffer change) |
 | `ogsr-streamline` | 2.14.16 | https://github.com/NVIDIA-RTX/Streamline (SDK release archive `v2.14.16`: headers and the signed DLLs for DLSS Frame Generation, Reflex, PCL; one header fix in the portfile) |

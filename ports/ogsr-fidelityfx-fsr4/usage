@@ -1,0 +1,37 @@
+ogsr-fidelityfx-fsr4 provides three aggregate CMake targets:
+
+    find_package(ogsr-fidelityfx-fsr4 CONFIG REQUIRED)
+    target_link_libraries(main PRIVATE ogsr::ffx4::fsr3_dx11) # Native FSR3 Super Resolution
+    target_link_libraries(main PRIVATE ogsr::ffx4::fsr3_dx12) # Native FSR3 Super Resolution + Frame Generation
+    target_link_libraries(main PRIVATE ogsr::ffx4::fsr4_dx12) # AMD loader: FSR4 Super Resolution + Frame Generation
+    ogsr_ffx4_copy_runtime(main)                            # Ship loader AND both effect DLLs
+
+Native FSR3 and DLL-backed FSR4 can coexist. Include paths preserve the new SDK layout:
+
+    #include <backend/dx11/ffx_dx11.h>
+    #include <backend/dx12/ffx_dx12.h>
+    #include <upscalers/fsr3/include/ffx_fsr3upscaler.h>
+    #include <framegeneration/fsr3/include/ffx_frameinterpolation.h>
+    #include <framegeneration/fsr3/include/ffx_opticalflow.h>
+    #include <api/include/ffx_api.hpp>
+
+Use the native ffxGetInterfaceDX11/DX12 and ffxFsr3UpscalerContext* functions for static FSR3.
+Its shared upscaler selects DXBC or DXIL using the current backend interface.
+Use the new independent frame-interpolation/optical-flow contexts and native swapchain functions for FSR3 Frame Generation.
+The old SDK 1.1.4 combined ffxFsr3Context* API is not part of this package.
+
+FSR4 uses the signed AMD loader/effect DLLs through ffxCreateContext/ffxDispatch/ffxQuery/ffxConfigure.
+Query supported effect versions on the device; selecting FSR4 does not make unsupported hardware compatible.
+The loader import library is not a static implementation of the ML algorithms.
+
+MSBuild: add include/ogsr-fidelityfx-fsr4 to AdditionalIncludeDirectories and define FFX_GCC for native static declarations.
+The four ffx4_*.lib native libraries and amd_fidelityfx_loader_dx12.lib are auto-linked by vcpkg.
+Link d3d11.lib, d3d12.lib, dxgi.lib, dxguid.lib, winmm.lib, dwmapi.lib for the native libraries.
+Debug consumers must match the package's _ITERATOR_DEBUG_LEVEL (0 with the engine's custom triplet).
+Copy amd_fidelityfx_loader_dx12.dll, amd_fidelityfx_upscaler_dx12.dll and
+amd_fidelityfx_framegeneration_dx12.dll from the package's bin/ alongside the executable.
+The effect DLLs are loaded dynamically, so import-table-only applocal copying does not find them.
+
+DX11 FXC and DX12 DXC shader headers are generated at package-build time and embedded in the libraries.
+No shader source or shader compiler is needed at game runtime. The directx-dxc dependency is a host build tool.
+This package is intended to replace ogsr-fidelityfx-fsr3 in a consumer; do not link both SDK versions into one executable.

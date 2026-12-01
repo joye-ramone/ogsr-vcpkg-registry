@@ -1,0 +1,166 @@
+--- a/Kits/FidelityFX/upscalers/fsr3/internal/ffx_fsr3upscaler.cpp
++++ b/Kits/FidelityFX/upscalers/fsr3/internal/ffx_fsr3upscaler.cpp
+@@ -26,11 +26,7 @@
+ #include <cfloat>       // for FLT_EPSILON
+ #include "../include/ffx_fsr3upscaler.h"
+ 
+-#if defined(FFX_BACKEND_DX11)
+-#include "../../../backend/dx11/ffx_backends_dx11.h"
+-#else
+-#include "../../../api/internal/ffx_backends.h"
+-#endif
++#include "ogsr_native_static.h"
+ 
+ #define FFX_CPU
+ 
+@@ -399,6 +395,17 @@
+     FfxDeviceCapabilities capabilities;
+     context->contextDescription.backendInterface.fpGetDeviceCapabilities(&context->contextDescription.backendInterface, &capabilities);
+ 
++    // Select bytecode per backend/context, independently of device shader-model
++    // support. A DX12 device must never accidentally receive unpatched DX11 DXBC.
++    const bool nativeDX11 = IsNativeDX11Backend(&context->contextDescription.backendInterface);
++    FFX_RETURN_ON_ERROR(nativeDX11 || capabilities.maximumSupportedShaderModel >= FFX_SHADER_MODEL_6_2, FFX_ERROR_BACKEND_API_ERROR);
++    const auto getShaderBlob = [&](FfxFsr3UpscalerPass pass, uint32_t options, FfxShaderBlob* blob)
++    {
++        return nativeDX11
++            ? fsr3UpscalerGetPermutationBlobByIndexDX11(pass, options, blob)
++            : fsr3UpscalerGetPermutationBlobByIndexDX12(pass, options, blob);
++    };
++
+     // Setup a few options used to determine permutation flags
+     bool haveShaderModel66 = capabilities.maximumSupportedShaderModel >= FFX_SHADER_MODEL_6_6;
+     bool supportedFP16     = capabilities.fp16Supported;
+@@ -422,20 +429,20 @@
+ 
+     // Set up pipeline descriptor (basically RootSignature and binding)
+     FfxShaderBlob shaderBlob = {};
+-    fsr3UpscalerGetPermutationBlobByIndex(FFX_FSR3UPSCALER_PASS_LUMA_PYRAMID,
++    getShaderBlob(FFX_FSR3UPSCALER_PASS_LUMA_PYRAMID,
+                                           getPipelinePermutationFlags(contextFlags, FFX_FSR3UPSCALER_PASS_LUMA_PYRAMID, supportedFP16, canForceWave64, useLut),
+                                           &shaderBlob);
+     wcscpy_s(pipelineDescription.name, L"FSR3-LUMA-PYRAMID");
+     FFX_VALIDATE(context->contextDescription.backendInterface.fpCreatePipeline(&context->contextDescription.backendInterface, &shaderBlob,
+         &pipelineDescription, context->effectContextId, &context->pipelineLumaPyramid));
+ 
+-    fsr3UpscalerGetPermutationBlobByIndex(FFX_FSR3UPSCALER_PASS_RCAS, getPipelinePermutationFlags(contextFlags, FFX_FSR3UPSCALER_PASS_RCAS, supportedFP16, canForceWave64, useLut),
++    getShaderBlob(FFX_FSR3UPSCALER_PASS_RCAS, getPipelinePermutationFlags(contextFlags, FFX_FSR3UPSCALER_PASS_RCAS, supportedFP16, canForceWave64, useLut),
+                                           &shaderBlob);
+     wcscpy_s(pipelineDescription.name, L"FSR3-RCAS");
+     FFX_VALIDATE(context->contextDescription.backendInterface.fpCreatePipeline(&context->contextDescription.backendInterface, &shaderBlob,
+         &pipelineDescription, context->effectContextId, &context->pipelineRCAS));
+ 
+-    fsr3UpscalerGetPermutationBlobByIndex(FFX_FSR3UPSCALER_PASS_GENERATE_REACTIVE,
++    getShaderBlob(FFX_FSR3UPSCALER_PASS_GENERATE_REACTIVE,
+                                           getPipelinePermutationFlags(contextFlags, FFX_FSR3UPSCALER_PASS_GENERATE_REACTIVE, supportedFP16, canForceWave64, useLut),
+                                           &shaderBlob);
+     wcscpy_s(pipelineDescription.name, L"FSR3-GEN_REACTIVE");
+@@ -444,56 +451,56 @@
+ 
+     pipelineDescription.rootConstantBufferCount = 1;
+ 
+-    fsr3UpscalerGetPermutationBlobByIndex(FFX_FSR3UPSCALER_PASS_PREPARE_INPUTS,
++    getShaderBlob(FFX_FSR3UPSCALER_PASS_PREPARE_INPUTS,
+                                           getPipelinePermutationFlags(contextFlags, FFX_FSR3UPSCALER_PASS_PREPARE_INPUTS, supportedFP16, canForceWave64, useLut),
+                                           &shaderBlob);
+     wcscpy_s(pipelineDescription.name, L"FSR3-PREPARE-INPUTS");
+     FFX_VALIDATE(context->contextDescription.backendInterface.fpCreatePipeline(&context->contextDescription.backendInterface, &shaderBlob,
+         &pipelineDescription, context->effectContextId, &context->pipelinePrepareInputs));
+ 
+-    fsr3UpscalerGetPermutationBlobByIndex(FFX_FSR3UPSCALER_PASS_PREPARE_REACTIVITY,
++    getShaderBlob(FFX_FSR3UPSCALER_PASS_PREPARE_REACTIVITY,
+                                           getPipelinePermutationFlags(contextFlags, FFX_FSR3UPSCALER_PASS_PREPARE_REACTIVITY, supportedFP16, canForceWave64, useLut),
+                                           &shaderBlob);
+     wcscpy_s(pipelineDescription.name, L"FSR3-PREPARE-REACTIVITY");
+     FFX_VALIDATE(context->contextDescription.backendInterface.fpCreatePipeline(&context->contextDescription.backendInterface, &shaderBlob,
+         &pipelineDescription, context->effectContextId, &context->pipelinePrepareReactivity));
+     
+-    fsr3UpscalerGetPermutationBlobByIndex(FFX_FSR3UPSCALER_PASS_SHADING_CHANGE,
++    getShaderBlob(FFX_FSR3UPSCALER_PASS_SHADING_CHANGE,
+                                           getPipelinePermutationFlags(contextFlags, FFX_FSR3UPSCALER_PASS_SHADING_CHANGE, supportedFP16, canForceWave64, useLut),
+                                           &shaderBlob);
+     wcscpy_s(pipelineDescription.name, L"FSR3-SHADING-CHANGE");
+     FFX_VALIDATE(context->contextDescription.backendInterface.fpCreatePipeline(&context->contextDescription.backendInterface, &shaderBlob,
+         &pipelineDescription, context->effectContextId, &context->pipelineShadingChange));
+     
+-    fsr3UpscalerGetPermutationBlobByIndex(FFX_FSR3UPSCALER_PASS_ACCUMULATE,
++    getShaderBlob(FFX_FSR3UPSCALER_PASS_ACCUMULATE,
+                                           getPipelinePermutationFlags(contextFlags, FFX_FSR3UPSCALER_PASS_ACCUMULATE, supportedFP16, canForceWave64, useLut),
+                                           &shaderBlob);
+     wcscpy_s(pipelineDescription.name, L"FSR3-ACCUMULATE");
+     FFX_VALIDATE(context->contextDescription.backendInterface.fpCreatePipeline(&context->contextDescription.backendInterface, &shaderBlob,
+         &pipelineDescription, context->effectContextId, &context->pipelineAccumulate));
+     
+-    fsr3UpscalerGetPermutationBlobByIndex(FFX_FSR3UPSCALER_PASS_ACCUMULATE_SHARPEN,
++    getShaderBlob(FFX_FSR3UPSCALER_PASS_ACCUMULATE_SHARPEN,
+                                           getPipelinePermutationFlags(contextFlags, FFX_FSR3UPSCALER_PASS_ACCUMULATE_SHARPEN, supportedFP16, canForceWave64, useLut),
+                                           &shaderBlob);
+     wcscpy_s(pipelineDescription.name, L"FSR3-ACCUM_SHARP");
+     FFX_VALIDATE(context->contextDescription.backendInterface.fpCreatePipeline(&context->contextDescription.backendInterface, &shaderBlob,
+         &pipelineDescription, context->effectContextId, &context->pipelineAccumulateSharpen));
+ 
+-    fsr3UpscalerGetPermutationBlobByIndex(FFX_FSR3UPSCALER_PASS_SHADING_CHANGE_PYRAMID,
++    getShaderBlob(FFX_FSR3UPSCALER_PASS_SHADING_CHANGE_PYRAMID,
+                                           getPipelinePermutationFlags(contextFlags, FFX_FSR3UPSCALER_PASS_SHADING_CHANGE_PYRAMID, supportedFP16, canForceWave64, useLut),
+                                           &shaderBlob);
+     wcscpy_s(pipelineDescription.name, L"FSR3-SHADING-CHANGE-PYRAMID");
+     FFX_VALIDATE(context->contextDescription.backendInterface.fpCreatePipeline(&context->contextDescription.backendInterface, &shaderBlob,
+         &pipelineDescription, context->effectContextId, &context->pipelineShadingChangePyramid));
+ 
+-    fsr3UpscalerGetPermutationBlobByIndex(FFX_FSR3UPSCALER_PASS_LUMA_INSTABILITY,
++    getShaderBlob(FFX_FSR3UPSCALER_PASS_LUMA_INSTABILITY,
+                                           getPipelinePermutationFlags(contextFlags, FFX_FSR3UPSCALER_PASS_LUMA_INSTABILITY, supportedFP16, canForceWave64, useLut),
+                                           &shaderBlob);
+     wcscpy_s(pipelineDescription.name, L"FSR3-LUMA-INSTABILITY");
+     FFX_VALIDATE(context->contextDescription.backendInterface.fpCreatePipeline(&context->contextDescription.backendInterface, &shaderBlob,
+         &pipelineDescription, context->effectContextId, &context->pipelineLumaInstability));
+ 
+-    fsr3UpscalerGetPermutationBlobByIndex(FFX_FSR3UPSCALER_PASS_DEBUG_VIEW,
++    getShaderBlob(FFX_FSR3UPSCALER_PASS_DEBUG_VIEW,
+                                           getPipelinePermutationFlags(contextFlags, FFX_FSR3UPSCALER_PASS_DEBUG_VIEW, supportedFP16, canForceWave64, useLut),
+                                           &shaderBlob);
+     wcscpy_s(pipelineDescription.name, L"FSR3-DEBUG-VIEW");
+--- a/Kits/FidelityFX/framegeneration/fsr3/internal/ffx_frameinterpolation.cpp
++++ b/Kits/FidelityFX/framegeneration/fsr3/internal/ffx_frameinterpolation.cpp
+@@ -40,7 +40,7 @@
+ #endif
+ 
+ #include "../../../api/internal/gpu/ffx_core.h"
+-#include "../../../api/internal/ffx_backends.h"
++#include "ogsr_native_static.h"
+ #include "../include/gpu/spd/ffx_spd.h"
+ #include "../../../api/internal/ffx_object_management.h"
+ #include "ffx_frameinterpolation_private.h"
+--- a/Kits/FidelityFX/framegeneration/fsr3/internal/ffx_opticalflow.cpp
++++ b/Kits/FidelityFX/framegeneration/fsr3/internal/ffx_opticalflow.cpp
+@@ -48,7 +48,7 @@
+ #include "ffx_opticalflow_private.h"
+ #include "ffx_opticalflow_shaderblobs.h"
+ 
+-#include "../../../api/internal/ffx_backends.h"
++#include "ogsr_native_static.h"
+ 
+ typedef struct Binding
+ {
+--- a/Kits/FidelityFX/framegeneration/fsr3/dx12/FrameInterpolationSwapchainDX12.cpp
++++ b/Kits/FidelityFX/framegeneration/fsr3/dx12/FrameInterpolationSwapchainDX12.cpp
+@@ -28,7 +28,7 @@
+ #include "FrameInterpolationSwapchainDX12_DebugPacing.h"
+ #include "antilag2/ffx_antilag2_dx12.h"
+ 
+-#include "../../../api/internal/ffx_backends.h"
++#include "ogsr_native_static.h"
+ 
+ #include <timeapi.h>
+ #pragma comment(lib, "winmm.lib")
+--- a/Kits/FidelityFX/backend/dx12/ffx_dx12.cpp
++++ b/Kits/FidelityFX/backend/dx12/ffx_dx12.cpp
+@@ -42,7 +42,7 @@
+ #define ENABLE_AGS 1
+ 
+ // Disable this to remove the dll load of PIX and PIX tracing
+-#define ENABLE_PIX_CAPTURES 1
++// PIX capture instrumentation is owned by the renderer; no PIX SDK dependency.
+ 
+ #if defined(ENABLE_AGS)
+ 
