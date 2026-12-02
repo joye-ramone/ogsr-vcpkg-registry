@@ -52,6 +52,7 @@
 #                                    (pipelines are created from several threads); a cached one being deleted is replaced, not revived
 #   d3d12-viewport-framebuffer.patch  D3D12: setGraphicsState sends the viewports / scissor rects again when the framebuffer or the
 #                                    pipeline's scissorEnable changes (both change the clamped rects convertViewportState makes)
+#   texture3d-uav-mip-depth.patch   D3D11/D3D12: 3D UAV depth follows the selected mip; base depth produces invalid descriptors for mips.
 
 vcpkg_check_linkage(ONLY_STATIC_LIBRARY)
 
@@ -85,6 +86,7 @@ vcpkg_from_github(
         d3d12-referenced-textures.patch
         d3d12-root-signature-lock.patch
         d3d12-viewport-framebuffer.patch
+        texture3d-uav-mip-depth.patch
 )
 
 vcpkg_cmake_configure(

@@ -1,0 +1,22 @@
+--- a/src/d3d11/d3d11-texture.cpp
++++ b/src/d3d11/d3d11-texture.cpp
+@@ -890,7 +890,7 @@
+             case TextureDimension::Texture3D:
+                 viewDesc.ViewDimension = D3D11_UAV_DIMENSION_TEXTURE3D;
+                 viewDesc.Texture3D.FirstWSlice = 0;
+-                viewDesc.Texture3D.WSize = desc.depth;
++                viewDesc.Texture3D.WSize = std::max(desc.depth >> subresources.baseMipLevel, 1u);
+                 viewDesc.Texture3D.MipSlice = subresources.baseMipLevel;
+                 break;
+             default: {
+--- a/src/d3d12/d3d12-texture.cpp
++++ b/src/d3d12/d3d12-texture.cpp
+@@ -767,7 +767,7 @@
+         case TextureDimension::Texture3D:
+             viewDesc.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE3D;
+             viewDesc.Texture3D.FirstWSlice = 0;
+-            viewDesc.Texture3D.WSize = desc.depth;
++            viewDesc.Texture3D.WSize = std::max(desc.depth >> subresources.baseMipLevel, 1u);
+             viewDesc.Texture3D.MipSlice = subresources.baseMipLevel;
+             break;
+         case TextureDimension::Texture2DMS:
