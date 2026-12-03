@@ -1,0 +1,14 @@
+RTXGI DDGI 1.3.7 (SDK-only), CPU volume/math library and unmodified SDK shader sources.
+
+CMake:
+    find_package(ogsr-rtxgi-ddgi CONFIG REQUIRED)
+    target_link_libraries(app PRIVATE ogsr::rtxgi-ddgi)
+
+MSBuild: link rtxgi-ddgi.lib. Define RTXGI_COORDINATE_SYSTEM=0,
+RTXGI_DDGI_RESOURCE_MANAGEMENT=0 and RTXGI_DDGI_USE_SHADER_CONFIG_FILE=0.
+Use the consumer triplet's static CRT and Debug iterator settings.
+
+Include <rtxgi/ddgi/DDGIVolume.h>. Implement DDGIVolumeBase::Destroy in the application's
+GPU resource adapter. API-specific SDK host dispatch libraries are intentionally not built.
+Copy share/ogsr-rtxgi-ddgi/sdk beside the executable as rtxgi-sdk for runtime shader compilation.
+The engine supplies DXC from directx-dxc; this port downloads no additional compiler/runtime.
