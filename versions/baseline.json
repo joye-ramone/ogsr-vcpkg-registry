@@ -44,6 +44,10 @@
       "baseline": "2026-11-18",
       "port-version": 0
     },
+    "ogsr-rtxgi-ddgi": {
+      "baseline": "1.3.7",
+      "port-version": 0
+    },
     "ogsr-streamline": {
       "baseline": "2.14.16",
       "port-version": 0
