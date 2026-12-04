@@ -54,6 +54,9 @@
 #                                    pipeline's scissorEnable changes (both change the clamped rects convertViewportState makes)
 #   texture3d-uav-mip-depth.patch   D3D11/D3D12: 3D UAV depth follows the selected mip; base depth produces invalid descriptors for mips.
 
+#   gpu-driven.patch               D3D12: root-signature-owned indexed indirect signatures with object/LOD root constants, GPU count buffers,
+#                                    compute Work Graph dispatch using NVRHI bindings and volatile buffers; invalidate state after SetProgram.
+
 vcpkg_check_linkage(ONLY_STATIC_LIBRARY)
 
 vcpkg_from_github(
@@ -87,6 +90,7 @@ vcpkg_from_github(
         d3d12-root-signature-lock.patch
         d3d12-viewport-framebuffer.patch
         texture3d-uav-mip-depth.patch
+        gpu-driven.patch
 )
 
 vcpkg_cmake_configure(

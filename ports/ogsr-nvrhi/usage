@@ -5,3 +5,14 @@ ogsr-nvrhi provides NVRHI as static libraries (no CMake config is installed):
               DirectX-Guids.lib from directx-headers for the D3D12 backend)
 
 With MSBuild's vcpkg integration the libraries are linked automatically.
+
+GPU-driven rendering (OGSR_NVRHI_GPU_DRIVEN=1):
+  nvrhi::d3d12::prepareIndexedIndirectConstants preflights a root-signature-owned
+  28-byte indexed indirect command: two root constants at DWORD offset 8, then
+  D3D12_DRAW_INDEXED_ARGUMENTS. drawIndexedIndirectConstants consumes the bound
+  graphics state's indirectParams and indirectCountBuffer. Root constants must
+  have a 40-byte layout. Declare both buffers as IndirectArgument before drawing.
+  dispatchWorkGraph uses the bound compute pipeline/root signature and bindings,
+  updates volatile CB addresses, and invalidates NVRHI state after graph dispatch.
+  The application checks WorkGraphsTier/SM6.8, declares resource states, and
+  retains the program and backing allocation until submission completes.

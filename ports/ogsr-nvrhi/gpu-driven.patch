@@ -1,0 +1,118 @@
+index 0055f7f042..2516f66666 100644
+--- a/include/nvrhi/d3d12.h
++++ b/include/nvrhi/d3d12.h
+@@ -52,6 +52,13 @@ namespace nvrhi
+ 
+ namespace nvrhi::d3d12
+ {
++#define OGSR_NVRHI_GPU_DRIVEN 1
++    NVRHI_API bool prepareIndexedIndirectConstants(IGraphicsPipeline* pipeline);
++    NVRHI_API void drawIndexedIndirectConstants(nvrhi::ICommandList*, uint32_t offset, uint32_t countOffset, uint32_t maxCount);
++    // Uses the bound compute pipeline's root signature, descriptor heaps, bindings and volatile buffers.
++    // Caller retains state object/backing memory until completion and declares all resource states.
++    NVRHI_API bool dispatchWorkGraph(nvrhi::ICommandList*, const D3D12_SET_PROGRAM_DESC&, const D3D12_DISPATCH_GRAPH_DESC&);
++
+     class IRootSignature : public IResource
+     {
+     };
+index b58e9d343b..6e9301c8a4 100644
+--- a/src/d3d12/d3d12-backend.h
++++ b/src/d3d12/d3d12-backend.h
+@@ -563,6 +563,8 @@ namespace nvrhi::d3d12
+     class RootSignature : public RefCounter<IRootSignature>
+     {
+     public:
++        RefCountPtr<ID3D12CommandSignature> sceneIndirectSignature;
++        std::mutex sceneIndirectMutex;
+         size_t hash = 0;
+         static_vector<std::pair<BindingLayoutHandle, RootParameterIndex>, c_MaxBindingLayouts> pipelineLayouts;
+         RefCountPtr<ID3D12RootSignature> handle;
+@@ -1150,6 +1152,8 @@ namespace nvrhi::d3d12
+         void drawIndexed(const DrawArguments& args) override;
+         void drawIndirect(uint32_t offsetBytes, uint32_t drawCount) override;
+         void drawIndexedIndirect(uint32_t offsetBytes, uint32_t drawCount) override;
++        void drawIndexedIndirectConstants(uint32_t, uint32_t, uint32_t);
++        bool dispatchWorkGraph(const D3D12_SET_PROGRAM_DESC&, const D3D12_DISPATCH_GRAPH_DESC&);
+         void drawIndexedIndirectCount(uint32_t paramOffsetBytes, uint32_t countOffsetBytes, uint32_t maxDrawCount) override;
+ 
+         void setComputeState(const ComputeState& state) override;
+index 5e1f6cdabf..aeb8ccbfaa 100644
+--- a/src/d3d12/d3d12-graphics.cpp
++++ b/src/d3d12/d3d12-graphics.cpp
+@@ -688,6 +688,45 @@ namespace nvrhi::d3d12
+         m_ActiveCommandList->commandList->ExecuteIndirect(m_Context.drawIndirectSignature, drawCount, indirectParams->resource, offsetBytes, nullptr, 0);
+     }
+ 
++    bool prepareIndexedIndirectConstants(IGraphicsPipeline* pipeline)
++    {
++        auto* pso = checked_cast<GraphicsPipeline*>(pipeline);
++        auto& root = *pso->rootSignature;
++        std::lock_guard lock(root.sceneIndirectMutex);
++        if (root.sceneIndirectSignature) return true;
++        if (root.rootParameterPushConstants == ~0u || root.pushConstantByteSize != 40) return false;
++        RefCountPtr<ID3D12Device> device;
++        if (FAILED(root.handle->GetDevice(IID_PPV_ARGS(&device)))) return false;
++        D3D12_INDIRECT_ARGUMENT_DESC args[2]{};
++        args[0].Type = D3D12_INDIRECT_ARGUMENT_TYPE_CONSTANT;
++        args[0].Constant.RootParameterIndex = root.rootParameterPushConstants;
++        args[0].Constant.DestOffsetIn32BitValues = 8;
++        args[0].Constant.Num32BitValuesToSet = 2;
++        args[1].Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED;
++        D3D12_COMMAND_SIGNATURE_DESC desc{};
++        desc.ByteStride = 28;
++        desc.NumArgumentDescs = 2;
++        desc.pArgumentDescs = args;
++        return SUCCEEDED(device->CreateCommandSignature(&desc, root.handle, IID_PPV_ARGS(&root.sceneIndirectSignature)));
++    }
++
++    void CommandList::drawIndexedIndirectConstants(uint32_t offset, uint32_t countOffset, uint32_t maxCount)
++    {
++        auto* pso = checked_cast<GraphicsPipeline*>(m_CurrentGraphicsState.pipeline);
++        auto* params = checked_cast<Buffer*>(m_CurrentGraphicsState.indirectParams);
++        auto* counts = checked_cast<Buffer*>(m_CurrentGraphicsState.indirectCountBuffer);
++        assert(pso->rootSignature->sceneIndirectSignature && params && counts);
++        updateGraphicsVolatileBuffers();
++        m_ActiveCommandList->commandList->ExecuteIndirect(pso->rootSignature->sceneIndirectSignature, maxCount, params->resource, offset, counts->resource, countOffset);
++    }
++
++    void drawIndexedIndirectConstants(nvrhi::ICommandList* commands, uint32_t offset, uint32_t countOffset, uint32_t maxCount)
++    {
++        auto* list = static_cast<CommandList*>(commands->getNativeObject(ObjectTypes::Nvrhi_D3D12_CommandList).pointer);
++        assert(list);
++        list->drawIndexedIndirectConstants(offset, countOffset, maxCount);
++    }
++
+     void CommandList::drawIndexedIndirect(uint32_t offsetBytes, uint32_t drawCount)
+     {
+         Buffer* indirectParams = checked_cast<Buffer*>(m_CurrentGraphicsState.indirectParams);
+index 0f4074205a..e70ecf50c8 100644
+--- a/src/d3d12/d3d12-commandlist.cpp
++++ b/src/d3d12/d3d12-commandlist.cpp
+@@ -447,6 +447,27 @@ namespace nvrhi::d3d12
+ #endif
+     }
+ 
++    bool CommandList::dispatchWorkGraph(const D3D12_SET_PROGRAM_DESC& program, const D3D12_DISPATCH_GRAPH_DESC& dispatch)
++    {
++        RefCountPtr<ID3D12GraphicsCommandList10> native;
++        if (FAILED(m_ActiveCommandList->commandList->QueryInterface(IID_PPV_ARGS(&native)))) return false;
++        auto* pipeline = checked_cast<ComputePipeline*>(m_CurrentComputeState.pipeline);
++        if (!pipeline) return false;
++        updateComputeVolatileBuffers();
++        commitBarriers();
++        native->SetComputeRootSignature(pipeline->rootSignature->handle);
++        native->SetProgram(&program);
++        native->DispatchGraph(&dispatch);
++        clearState(); // Program and PSO state differ; force full graphics/compute rebinding.
++        return true;
++    }
++
++    bool dispatchWorkGraph(nvrhi::ICommandList* commands, const D3D12_SET_PROGRAM_DESC& program, const D3D12_DISPATCH_GRAPH_DESC& dispatch)
++    {
++        auto* list = static_cast<CommandList*>(commands->getNativeObject(ObjectTypes::Nvrhi_D3D12_CommandList).pointer);
++        return list && list->dispatchWorkGraph(program, dispatch);
++    }
++
+     // OGSR
+     bool setVertexIndexBuffers(nvrhi::ICommandList* commandList, const VertexBufferBinding* vertexBuffers, uint32_t vertexBufferCount, const IndexBufferBinding& indexBuffer)
+     {
