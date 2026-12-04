@@ -38,7 +38,7 @@
     },
     "ogsr-nvrhi": {
       "baseline": "2026-11-10",
-      "port-version": 3
+      "port-version": 4
     },
     "ogsr-ode": {
       "baseline": "2026-11-18",
