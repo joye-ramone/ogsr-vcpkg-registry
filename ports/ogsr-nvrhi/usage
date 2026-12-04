@@ -16,3 +16,7 @@ GPU-driven rendering (OGSR_NVRHI_GPU_DRIVEN=1):
   updates volatile CB addresses, and invalidates NVRHI state after graph dispatch.
   The application checks WorkGraphsTier/SM6.8, declares resource states, and
   retains the program and backing allocation until submission completes.
+
+D3D12 descriptor allocation/copy/state binding is synchronized with heap growth.
+The lock order is descriptor transaction, texture view cache, heap allocation.
+Already recorded lists retain the old shader-visible heap through completion.

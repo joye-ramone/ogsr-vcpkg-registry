@@ -1,0 +1,268 @@
+index 6e9301c8a4..bec66450c4 100644
+--- a/src/d3d12/d3d12-backend.h
++++ b/src/d3d12/d3d12-backend.h
+@@ -156,6 +156,9 @@ namespace nvrhi::d3d12
+     
+     struct Context
+     {
++        // Heap growth and descriptor/native-handle use must form one transaction.
++        // Acquire before per-texture view locks and per-heap allocation locks.
++        mutable std::recursive_mutex descriptorMutex;
+         RefCountPtr<ID3D12Device> device;
+         RefCountPtr<ID3D12Device2> device2;
+         RefCountPtr<ID3D12Device5> device5;
+index c83453b0e9..d4e9f1dad2 100644
+--- a/src/d3d12/d3d12-buffer.cpp
++++ b/src/d3d12/d3d12-buffer.cpp
+@@ -256,6 +256,7 @@ namespace nvrhi::d3d12
+ 
+     DescriptorIndex Buffer::getClearUAV()
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         assert(desc.canHaveUAVs);
+ 
+         if (m_ClearUAV != c_InvalidDescriptorIndex)
+@@ -612,6 +613,7 @@ namespace nvrhi::d3d12
+ 
+     void CommandList::clearBufferUInt(IBuffer* _b, uint32_t clearValue)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         Buffer* b = checked_cast<Buffer*>(_b);
+ 
+         if (!b->desc.canHaveUAVs)
+index e70ecf50c8..d650a7230f 100644
+--- a/src/d3d12/d3d12-commandlist.cpp
++++ b/src/d3d12/d3d12-commandlist.cpp
+@@ -123,6 +123,7 @@ namespace nvrhi::d3d12
+ 
+     bool CommandList::commitDescriptorHeaps()
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         ID3D12DescriptorHeap* heapSRVetc = m_Resources.shaderResourceViewHeap.getShaderVisibleHeap();
+         ID3D12DescriptorHeap* heapSamplers = m_Resources.samplerHeap.getShaderVisibleHeap();
+ 
+@@ -298,6 +299,7 @@ namespace nvrhi::d3d12
+ 
+     void CommandList::clearState()
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         m_ActiveCommandList->commandList->ClearState(nullptr);
+ 
+ #if NVRHI_D3D12_WITH_NVAPI
+index facbcdf6f5..20e1b64171 100644
+--- a/src/d3d12/d3d12-compute.cpp
++++ b/src/d3d12/d3d12-compute.cpp
+@@ -98,6 +98,7 @@ namespace nvrhi::d3d12
+ 
+     void CommandList::setComputeState(const ComputeState& state)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         ComputePipeline* pso = checked_cast<ComputePipeline*>(state.pipeline);
+ 
+         const bool updateRootSignature = !m_CurrentComputeStateValid || m_CurrentComputeState.pipeline == nullptr ||
+index 22fe439de8..86b68412a7 100644
+--- a/src/d3d12/d3d12-descriptor-heap.cpp
++++ b/src/d3d12/d3d12-descriptor-heap.cpp
+@@ -120,6 +120,7 @@ namespace nvrhi::d3d12
+ 
+     DescriptorIndex StaticDescriptorHeap::allocateDescriptors(uint32_t count)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         std::lock_guard lockGuard(m_Mutex);
+ 
+         DescriptorIndex foundIndex = 0;
+@@ -172,6 +173,7 @@ namespace nvrhi::d3d12
+ 
+     void StaticDescriptorHeap::releaseDescriptors(DescriptorIndex baseIndex, uint32_t count)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         std::lock_guard lockGuard(m_Mutex);
+ 
+         if (count == 0)
+@@ -202,6 +204,7 @@ namespace nvrhi::d3d12
+ 
+     D3D12_CPU_DESCRIPTOR_HANDLE StaticDescriptorHeap::getCpuHandle(DescriptorIndex index)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         D3D12_CPU_DESCRIPTOR_HANDLE handle = m_StartCpuHandle;
+         handle.ptr += index * m_Stride;
+         return handle;
+@@ -209,6 +212,7 @@ namespace nvrhi::d3d12
+ 
+     D3D12_CPU_DESCRIPTOR_HANDLE StaticDescriptorHeap::getCpuHandleShaderVisible(DescriptorIndex index)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         D3D12_CPU_DESCRIPTOR_HANDLE handle = m_StartCpuHandleShaderVisible;
+         handle.ptr += index * m_Stride;
+         return handle;
+@@ -216,6 +220,7 @@ namespace nvrhi::d3d12
+ 
+     D3D12_GPU_DESCRIPTOR_HANDLE StaticDescriptorHeap::getGpuHandle(DescriptorIndex index)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         D3D12_GPU_DESCRIPTOR_HANDLE handle = m_StartGpuHandleShaderVisible;
+         handle.ptr += index * m_Stride;
+         return handle;
+@@ -223,16 +228,19 @@ namespace nvrhi::d3d12
+ 
+     ID3D12DescriptorHeap* StaticDescriptorHeap::getHeap() const
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         return m_Heap;
+     }
+ 
+     ID3D12DescriptorHeap* StaticDescriptorHeap::getShaderVisibleHeap() const
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         return m_ShaderVisibleHeap;
+     }
+ 
+     void StaticDescriptorHeap::copyToShaderVisibleHeap(DescriptorIndex index, uint32_t count)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         m_Context.device->CopyDescriptorsSimple(count, getCpuHandleShaderVisible(index), getCpuHandle(index), m_HeapType);
+     }
+ 
+index aeb8ccbfaa..7de09320d8 100644
+--- a/src/d3d12/d3d12-graphics.cpp
++++ b/src/d3d12/d3d12-graphics.cpp
+@@ -217,6 +217,7 @@ namespace nvrhi::d3d12
+ 
+     FramebufferHandle Device::createFramebuffer(const FramebufferDesc& desc)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         Framebuffer *fb = new Framebuffer(m_Resources);
+         fb->desc = desc;
+         fb->framebufferInfo = FramebufferInfoEx(desc);
+@@ -279,6 +280,7 @@ namespace nvrhi::d3d12
+     
+     void CommandList::bindFramebuffer(Framebuffer *fb)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);   
+         static_vector<D3D12_CPU_DESCRIPTOR_HANDLE, 16> RTVs;
+         for (uint32_t rtIndex = 0; rtIndex < fb->RTVs.size(); rtIndex++)
+         {
+@@ -294,6 +296,7 @@ namespace nvrhi::d3d12
+ 
+     void CommandList::setGraphicsState(const GraphicsState& state)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         GraphicsPipeline* pso = checked_cast<GraphicsPipeline*>(state.pipeline);
+         Framebuffer* framebuffer = checked_cast<Framebuffer*>(state.framebuffer);
+ 
+index 5ccc9bd978..922a391187 100644
+--- a/src/d3d12/d3d12-meshlets.cpp
++++ b/src/d3d12/d3d12-meshlets.cpp
+@@ -218,6 +218,7 @@ namespace nvrhi::d3d12
+ 
+     void CommandList::setMeshletState(const MeshletState& state)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         MeshletPipeline* pso = checked_cast<MeshletPipeline*>(state.pipeline);
+         Framebuffer* framebuffer = checked_cast<Framebuffer*>(state.framebuffer);
+ 
+index c8d2e78e26..6dcceccabf 100644
+--- a/src/d3d12/d3d12-raytracing.cpp
++++ b/src/d3d12/d3d12-raytracing.cpp
+@@ -2057,6 +2057,7 @@ namespace dxr_clusters
+ 
+     void CommandList::setRayTracingState(const rt::State& state)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         ShaderTable* shaderTable = checked_cast<ShaderTable*>(state.shaderTable);
+         RayTracingPipeline* pso = shaderTable->pipeline;
+ 
+@@ -2168,6 +2169,7 @@ namespace dxr_clusters
+ 
+     void CommandList::dispatchRays(const rt::DispatchRaysArguments& args)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         updateComputeVolatileBuffers();
+ 
+         if (!m_CurrentRayTracingStateValid)
+index 089c4c9dc9..b38239044c 100644
+--- a/src/d3d12/d3d12-resource-bindings.cpp
++++ b/src/d3d12/d3d12-resource-bindings.cpp
+@@ -369,6 +369,7 @@ namespace nvrhi::d3d12
+ 
+     BindingSetHandle Device::createBindingSet(const BindingSetDesc& desc, IBindingLayout* _layout)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         BindingSet *ret = new BindingSet(m_Context, m_Resources);
+         ret->desc = desc;
+ 
+@@ -382,6 +383,7 @@ namespace nvrhi::d3d12
+ 
+     DescriptorTableHandle Device::createDescriptorTable(IBindingLayout* layout)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         DescriptorTable* ret = new DescriptorTable(m_Resources);
+         ret->capacity = 0;
+         ret->firstDescriptor = 0;
+@@ -841,6 +843,7 @@ namespace nvrhi::d3d12
+ 
+     bool Device::writeDescriptorTable(IDescriptorTable* _descriptorTable, const BindingSetItem& binding)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         DescriptorTable* descriptorTable = checked_cast<DescriptorTable*>(_descriptorTable);
+ 
+         if (binding.slot >= descriptorTable->capacity)
+@@ -922,6 +925,7 @@ namespace nvrhi::d3d12
+ 
+     void Device::resizeDescriptorTable(IDescriptorTable* _descriptorTable, uint32_t newSize, bool keepContents)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         DescriptorTable* descriptorTable = checked_cast<DescriptorTable*>(_descriptorTable);
+ 
+         if (newSize == descriptorTable->capacity)
+index 00691fcbd9..6e5b1edbc0 100644
+--- a/src/d3d12/d3d12-texture.cpp
++++ b/src/d3d12/d3d12-texture.cpp
+@@ -46,6 +46,7 @@ namespace nvrhi::d3d12
+     Object Texture::getNativeView(ObjectType objectType, Format format, TextureSubresourceSet subresources, TextureDimension dimension, bool isReadOnlyDSV,
+         std::optional<ComponentMapping> overrideComponentMapping)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         static_assert(sizeof(void*) == sizeof(D3D12_CPU_DESCRIPTOR_HANDLE), "Cannot typecast a descriptor to void*");
+ 
+         std::lock_guard lock(m_ViewMutex);
+@@ -560,6 +561,7 @@ namespace nvrhi::d3d12
+ 
+     DescriptorIndex Texture::getClearMipLevelUAV(uint32_t mipLevel, Format interpretFormat)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         assert(desc.isUAV);
+ 
+         std::lock_guard lock(m_ViewMutex);
+@@ -1093,6 +1095,7 @@ namespace nvrhi::d3d12
+ 
+     void CommandList::clearTextureFloat(ITexture* _t, TextureSubresourceSet subresources, const Color & clearColor)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         Texture* t = checked_cast<Texture*>(_t);
+ 
+ #ifdef _DEBUG
+@@ -1152,6 +1155,7 @@ namespace nvrhi::d3d12
+ 
+     void CommandList::clearDepthStencilTexture(ITexture* _t, TextureSubresourceSet subresources, bool clearDepth, float depth, bool clearStencil, uint8_t stencil)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         if (!clearDepth && !clearStencil)
+         {
+             return;
+@@ -1201,6 +1205,7 @@ namespace nvrhi::d3d12
+ 
+     void CommandList::clearTextureUInt(ITexture* _t, TextureSubresourceSet subresources, uint32_t clearColor)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         Texture* t = checked_cast<Texture*>(_t);
+ 
+         const FormatInfo& formatInfo = getFormatInfo(t->desc.format);
+@@ -1289,6 +1294,7 @@ namespace nvrhi::d3d12
+ 
+     void CommandList::clearSamplerFeedbackTexture(ISamplerFeedbackTexture* _texture)
+     {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
+         SamplerFeedbackTexture* texture = checked_cast<SamplerFeedbackTexture*>(_texture);
+ 
+         DescriptorIndex& descriptorIndex = texture->clearDescriptorIndex;

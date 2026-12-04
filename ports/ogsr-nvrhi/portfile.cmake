@@ -57,6 +57,9 @@
 #   gpu-driven.patch               D3D12: root-signature-owned indexed indirect signatures with object/LOD root constants, GPU count buffers,
 #                                    compute Work Graph dispatch using NVRHI bindings and volatile buffers; invalidate state after SetProgram.
 
+#   descriptor-growth-lock.patch   D3D12: descriptor growth/copy/binding transactions share a recursive lock, acquired before
+#                                    texture-view/heap locks; prevents transient null heaps and mixed-heap handles during concurrent recording.
+
 vcpkg_check_linkage(ONLY_STATIC_LIBRARY)
 
 vcpkg_from_github(
@@ -91,6 +94,7 @@ vcpkg_from_github(
         d3d12-viewport-framebuffer.patch
         texture3d-uav-mip-depth.patch
         gpu-driven.patch
+        descriptor-growth-lock.patch
 )
 
 vcpkg_cmake_configure(
