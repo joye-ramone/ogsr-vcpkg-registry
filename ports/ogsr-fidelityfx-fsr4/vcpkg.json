@@ -1,6 +1,7 @@
 {
   "name": "ogsr-fidelityfx-fsr4",
   "version-date": "2026-12-01",
+  "port-version": 1,
   "description": "OGSR AMD FSR SDK 2.4: native static FSR3 Super Resolution on DX11/DX12, native static FSR3 Frame Generation on DX12, and AMD signed FSR4 Super Resolution/Frame Generation DLLs on DX12.",
   "homepage": "https://github.com/OGSR/FidelityFX-SDK",
   "license": null,

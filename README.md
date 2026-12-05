@@ -14,7 +14,7 @@ Updating a package or adding a new one: `AGENTS.md`.
 | `ogsr-directxtex` | 2026-11-21 | https://github.com/microsoft/DirectXTex (`main`, 1 OGSR patch in the port: `LoadFromDDSStream` / `InputStream`, formerly the solbjorn/DirectXTex fork) |
 | `ogsr-nvidia-dlss` | 310.9.16 | https://github.com/NVIDIA/DLSS (`v310.9.16`) |
 | `ogsr-fidelityfx-fsr3` | 2026-11-29 | https://github.com/OGSR/FidelityFX-SDK (`release-FSR3-3.1.4-ogsr`: SDK 1.1.4, FSR 3.1.4, metarutaiga's DX11 backend) |
-| `ogsr-fidelityfx-fsr4` | 2026-12-01 | https://github.com/OGSR/FidelityFX-SDK (`release-FSR4-4.1-ogsr`: SDK 2.4.0, static FSR3 SR on DX11/DX12 and FG on DX12; signed FSR4 SR/FG DLLs on DX12; shaders generated during the package build) |
+| `ogsr-fidelityfx-fsr4` | 2026-12-01#1 | https://github.com/OGSR/FidelityFX-SDK (`release-FSR4-4.1-ogsr`: SDK 2.4.0, static FSR3 SR on DX11/DX12 and FG on DX12; signed FSR4 SR/FG DLLs on DX12; shaders generated during the package build with a long-path-aware DX12 compiler) |
 | `ogsr-tracy` | 2026-11-05#1 | https://github.com/wolfpld/tracy (`v0.15.0`, protocol 83) |
 | `ogsr-nvrhi` | 2026-11-10#7 | https://github.com/NVIDIA-RTX/NVRHI (`7094759`, before DX11 removal; 28 OGSR patches: DX11 compatibility and binding cost, DX12 state/lifetime fixes, indexed indirect root constants and compute Work Graphs, concurrent descriptor heap growth, buffer/texture UAV clears after self-triggered heap growth, query-safe Work Graph state invalidation, deduplicated explicit state references) |
 | `ogsr-rtxgi-ddgi` | 1.3.7 | https://github.com/NVIDIAGameWorks/RTXGI-DDGI (`v1.3.7-sdk-only`, `a74b68ff`: static CPU volume/math library, official HLSL, left-handed Y-up; GPU resources and dispatch owned by NVRHI in the engine) |

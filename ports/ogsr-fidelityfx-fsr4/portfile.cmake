@@ -18,6 +18,7 @@ file(COPY
     "${CMAKE_CURRENT_LIST_DIR}/ogsr_native_static.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/ogsr_shaderblobs_dx12.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/ogsr_shader_compiler_dx12.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/longpaths.manifest"
     DESTINATION "${SOURCE_PATH}/ogsr")
 
 vcpkg_cmake_configure(SOURCE_PATH "${SOURCE_PATH}/ogsr"
