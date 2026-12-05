@@ -9,8 +9,8 @@ vcpkg_check_linkage(ONLY_STATIC_LIBRARY)
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO joye-ramone/luajit2
-    REF e8e6bcaba07c905d457a7c4ae69b7a651854d86e
-    SHA512 64e8dc43cf80de88a0a4f6c5dc6eacfe7f3da642eea7caf955670ce2b63d4a4f84420a0d8896b0d1fa0f8ab5eef626fd615cc0f25ae7343920e79ec76b4ca5a9
+    REF e46a0ca17ab763233d6304cfd850c9e8b34817dd
+    SHA512 62d901f722b78631bfa3c7be69c4250468d8497e43de8cecae4a610c4d0641968a7dbf128cba6ebfafdc98250830e16e5711e8e1a6b14ded9e303a1b20725f84
     HEAD_REF xray
 )
 
