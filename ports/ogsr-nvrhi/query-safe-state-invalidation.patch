@@ -1,0 +1,60 @@
+diff --git a/include/nvrhi/d3d12.h b/include/nvrhi/d3d12.h
+index 2516f66666..a89eacf693 100644
+--- a/include/nvrhi/d3d12.h
++++ b/include/nvrhi/d3d12.h
+@@ -53,6 +53,8 @@ namespace nvrhi
+ namespace nvrhi::d3d12
+ {
+ #define OGSR_NVRHI_GPU_DRIVEN 1
++    // Invalidates NVRHI's cached bindings without resetting native query/session state.
++    NVRHI_API void invalidateState(nvrhi::ICommandList*);
+     NVRHI_API bool prepareIndexedIndirectConstants(IGraphicsPipeline* pipeline);
+     NVRHI_API void drawIndexedIndirectConstants(nvrhi::ICommandList*, uint32_t offset, uint32_t countOffset, uint32_t maxCount);
+     // Uses the bound compute pipeline's root signature, descriptor heaps, bindings and volatile buffers.
+diff --git a/src/d3d12/d3d12-backend.h b/src/d3d12/d3d12-backend.h
+index bec66450c4..1ec690cfe7 100644
+--- a/src/d3d12/d3d12-backend.h
++++ b/src/d3d12/d3d12-backend.h
+@@ -1130,6 +1130,7 @@ namespace nvrhi::d3d12
+         void open() override;
+         void close() override;
+         void clearState() override;
++        void invalidateState();
+         
+         void clearTextureFloat(ITexture* t, TextureSubresourceSet subresources, const Color& clearColor) override;
+         void clearDepthStencilTexture(ITexture* t, TextureSubresourceSet subresources, bool clearDepth, float depth, bool clearStencil, uint8_t stencil) override;
+diff --git a/src/d3d12/d3d12-commandlist.cpp b/src/d3d12/d3d12-commandlist.cpp
+index d650a7230f..64f29f5498 100644
+--- a/src/d3d12/d3d12-commandlist.cpp
++++ b/src/d3d12/d3d12-commandlist.cpp
+@@ -297,6 +297,19 @@ namespace nvrhi::d3d12
+         m_CurrentSinglePassStereoState = SinglePassStereoState();
+     }
+ 
++    void CommandList::invalidateState()
++    {
++        std::lock_guard descriptorLock(m_Context.descriptorMutex);
++        clearStateCache();
++    }
++
++    void invalidateState(nvrhi::ICommandList* commands)
++    {
++        auto* list = static_cast<CommandList*>(commands->getNativeObject(ObjectTypes::Nvrhi_D3D12_CommandList).pointer);
++        assert(list);
++        list->invalidateState();
++    }
++
+     void CommandList::clearState()
+     {
+         std::lock_guard descriptorLock(m_Context.descriptorMutex);
+@@ -460,7 +473,9 @@ namespace nvrhi::d3d12
+         native->SetComputeRootSignature(pipeline->rootSignature->handle);
+         native->SetProgram(&program);
+         native->DispatchGraph(&dispatch);
+-        clearState(); // Program and PSO state differ; force full graphics/compute rebinding.
++        // ClearState resets protected-session state and is illegal inside an
++        // outstanding occlusion query. Only our binding cache needs invalidation.
++        invalidateState();
+         return true;
+     }
+ 
