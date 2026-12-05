@@ -1,0 +1,56 @@
+diff --git a/src/d3d12/d3d12-buffer.cpp b/src/d3d12/d3d12-buffer.cpp
+--- a/src/d3d12/d3d12-buffer.cpp
++++ b/src/d3d12/d3d12-buffer.cpp
+@@ -633,10 +633,11 @@ namespace nvrhi::d3d12
+         commitBarriers();
+ 
+-        commitDescriptorHeaps();
+-
+         DescriptorIndex clearUAV = b->getClearUAV();
+         assert(clearUAV != c_InvalidDescriptorIndex);
+ 
++        // Allocating the clear descriptor can replace the shader-visible heap.
++        commitDescriptorHeaps();
++
+         m_Instance->reference(b);
+ 
+         const uint32_t values[4] = { clearValue, clearValue, clearValue, clearValue };
+diff --git a/src/d3d12/d3d12-texture.cpp b/src/d3d12/d3d12-texture.cpp
+--- a/src/d3d12/d3d12-texture.cpp
++++ b/src/d3d12/d3d12-texture.cpp
+@@ -1137,14 +1137,15 @@ namespace nvrhi::d3d12
+             }
+             commitBarriers();
+ 
+-            commitDescriptorHeaps();
+-
+             for (MipLevel mipLevel = subresources.baseMipLevel; mipLevel < subresources.baseMipLevel + subresources.numMipLevels; mipLevel++)
+             {
+                 DescriptorIndex index = t->getClearMipLevelUAV(mipLevel, Format::UNKNOWN);
+ 
+                 assert(index != c_InvalidDescriptorIndex);
+ 
++                // Each mip can allocate a descriptor and grow the heap again.
++                commitDescriptorHeaps();
++
+                 m_ActiveCommandList->commandList->ClearUnorderedAccessViewFloat(
+                     m_Resources.shaderResourceViewHeap.getGpuHandle(index),
+                     m_Resources.shaderResourceViewHeap.getCpuHandle(index),
+@@ -1259,14 +1260,15 @@ namespace nvrhi::d3d12
+             }
+             commitBarriers();
+ 
+-            commitDescriptorHeaps();
+-
+             for (MipLevel mipLevel = subresources.baseMipLevel; mipLevel < subresources.baseMipLevel + subresources.numMipLevels; mipLevel++)
+             {
+                 DescriptorIndex index = t->getClearMipLevelUAV(mipLevel, interpretFormat);
+ 
+                 assert(index != c_InvalidDescriptorIndex);
+ 
++                // Each mip can allocate a descriptor and grow the heap again.
++                commitDescriptorHeaps();
++
+                 m_ActiveCommandList->commandList->ClearUnorderedAccessViewUint(
+                     m_Resources.shaderResourceViewHeap.getGpuHandle(index),
+                     m_Resources.shaderResourceViewHeap.getCpuHandle(index),

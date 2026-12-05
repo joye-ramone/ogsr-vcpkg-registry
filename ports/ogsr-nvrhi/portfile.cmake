@@ -60,6 +60,8 @@
 #   descriptor-growth-lock.patch   D3D12: descriptor growth/copy/binding transactions share a recursive lock, acquired before
 #                                    texture-view/heap locks; prevents transient null heaps and mixed-heap handles during concurrent recording.
 
+#   clear-uav-heap-growth.patch    D3D12: allocate clear-UAV descriptors before committing descriptor heaps, including each texture mip.
+
 vcpkg_check_linkage(ONLY_STATIC_LIBRARY)
 
 vcpkg_from_github(
@@ -95,6 +97,7 @@ vcpkg_from_github(
         texture3d-uav-mip-depth.patch
         gpu-driven.patch
         descriptor-growth-lock.patch
+        clear-uav-heap-growth.patch
 )
 
 vcpkg_cmake_configure(
