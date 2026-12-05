@@ -63,6 +63,8 @@
 #   clear-uav-heap-growth.patch    D3D12: allocate clear-UAV descriptors before committing descriptor heaps, including each texture mip.
 
 #   query-safe-state-invalidation.patch D3D12: invalidate cached bindings after Work Graphs without native ClearState, preserving active queries.
+#   d3d12-state-references-once.patch D3D12: explicit texture/buffer state requests retain each resource once per command list instance,
+#                                    preserving state tracking, UAV barriers and the residency texture list for bindless rendering.
 
 vcpkg_check_linkage(ONLY_STATIC_LIBRARY)
 
@@ -101,6 +103,7 @@ vcpkg_from_github(
         descriptor-growth-lock.patch
         clear-uav-heap-growth.patch
         query-safe-state-invalidation.patch
+        d3d12-state-references-once.patch
 )
 
 vcpkg_cmake_configure(

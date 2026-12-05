@@ -1,0 +1,21 @@
+diff --git a/src/d3d12/d3d12-state-tracking.cpp b/src/d3d12/d3d12-state-tracking.cpp
+--- a/src/d3d12/d3d12-state-tracking.cpp
++++ b/src/d3d12/d3d12-state-tracking.cpp
+@@ -337,7 +337,7 @@ namespace nvrhi::d3d12
+ 
+         if (m_Instance)
+         {
+-            m_Instance->referencedResources.push_back(texture);
++            m_Instance->reference(texture);
+             m_Instance->referenceTexture(texture);
+         }
+     }
+@@ -349,7 +349,7 @@ namespace nvrhi::d3d12
+         m_StateTracker.requireBufferState(buffer, stateBits);
+ 
+         if (m_Instance)
+-            m_Instance->referencedResources.push_back(buffer);
++            m_Instance->reference(buffer);
+     }
+ 
+     void CommandList::setAccelStructState(rt::IAccelStruct* _as, ResourceStates stateBits)
