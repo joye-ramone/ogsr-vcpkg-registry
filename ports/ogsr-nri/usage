@@ -1,0 +1,16 @@
+ogsr-nri provides NVIDIA Render Interface (NRI) as static libraries (D3D11, D3D12, Vulkan, and Validation):
+
+    include:  <NRI/NRI.h>, <NRI/NRIDescs.h>, <NRI/Extensions/NRIDeviceCreation.h>,
+              <NRI/Extensions/NRIHelper.h>, <NRI/Extensions/NRIDescriptorHeap.h>,
+              <NRI/Extensions/NRIRayTracing.h>, <NRI/Extensions/NRIStreamer.h>,
+              <NRI/Extensions/NRISwapChain.h>, <NRI/Extensions/NRIWrapperD3D11.h>,
+              <NRI/Extensions/NRIWrapperD3D12.h>, <NRI/Extensions/NRIWrapperVK.h>
+    libs:     NRI.lib, NRI_Shared.lib, NRI_D3D11.lib, NRI_D3D12.lib, NRI_VK.lib, NRI_Validation.lib
+              (+ d3d11.lib, d3d12.lib, dxgi.lib, dxguid.lib, gdi32.lib, user32.lib from the Windows SDK,
+              DirectX-Guids.lib from directx-headers)
+
+With MSBuild's vcpkg integration the libraries are linked automatically.
+In CMake:
+
+    find_package(ogsr-nri CONFIG REQUIRED)
+    target_link_libraries(main PRIVATE NRI::NRI)

@@ -1,0 +1,217 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index a868987..b60ba5a 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -73,6 +73,8 @@ option(NRI_ENABLE_NONE_SUPPORT "Enable NONE backend" ON)
+ option(NRI_ENABLE_VALIDATION_SUPPORT "Enable Validation backend (otherwise 'enableNRIValidation' is ignored)" ON)
+ option(NRI_ENABLE_IMGUI_EXTENSION "Enable 'NRIImgui' extension" OFF)
+ option(NRI_STREAMER_THREAD_SAFE "'NRIStreamer' thread safety (OFF is faster)" ON)
++option(NRI_USE_VCPKG_DIRECTX_HEADERS "Use vcpkg directx-headers instead of fetching Agility SDK NuGet" OFF)
++option(NRI_INSTALL "Install NRI headers, libraries, and CMake config" OFF)
+ 
+ # Metal 4 requires Xcode 26 or newer (AppleClang 17 or newer)
+ set(NRI_METAL_SUPPORT_DEFAULT ON)
+@@ -200,7 +202,7 @@ set(DEPS)
+ # - URL - good (no fat ".git" folder)
+ # - GIT_REPOSITORY - worse (because of ".git" folder)
+ # - GIT_SHALLOW = 0 - worse ^ 2 (needed to workaround Cmake's inability to shalow-clone a commit hash, which is a non-ToT PR, so even more fat useless ".git" folder)
+-if(NRI_ENABLE_AGILITY_SDK_SUPPORT)
++if(NRI_ENABLE_AGILITY_SDK_SUPPORT AND NOT NRI_USE_VCPKG_DIRECTX_HEADERS)
+     # Agility SDK
+     fetchcontent_declare(
+         agilitysdk
+@@ -395,6 +397,11 @@ if(DEPS)
+     endforeach()
+ endif()
+ 
++if(NRI_ENABLE_AGILITY_SDK_SUPPORT AND NRI_USE_VCPKG_DIRECTX_HEADERS)
++    find_package(directx-headers CONFIG REQUIRED)
++    find_path(NRI_DIRECTX_HEADERS_DIR d3d12.h PATH_SUFFIXES directx REQUIRED)
++endif()
++
+ # NVAPI
+ if(NRI_ENABLE_NVAPI)
+     find_library(NVAPI_LIB
+@@ -485,8 +492,8 @@ target_sources(NRI_Shared
+ )
+ target_include_directories(NRI_Shared
+     PUBLIC
+-        "Include"
+-        "Source/Shared"
++        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Include>
++        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Source/Shared>
+     PRIVATE
+         $<$<BOOL:${NRI_ENABLE_NVAPI}>:
+             "${nvapi_SOURCE_DIR}"
+@@ -494,7 +501,7 @@ target_include_directories(NRI_Shared
+         $<$<BOOL:${NRI_ENABLE_AMDAGS}>:
+             "${amdags_SOURCE_DIR}/ags_lib/inc"
+         >
+-        $<$<BOOL:${NRI_ENABLE_AGILITY_SDK_SUPPORT}>:
++        $<$<AND:$<BOOL:${NRI_ENABLE_AGILITY_SDK_SUPPORT}>,$<NOT:$<BOOL:${NRI_USE_VCPKG_DIRECTX_HEADERS}>>>:
+             ${agilitysdk_SOURCE_DIR}/build/native/include
+         >
+         $<$<BOOL:${NRI_ENABLE_VK_SUPPORT}>:
+@@ -511,18 +518,22 @@ target_include_directories(NRI_Shared
+             ${xess_SOURCE_DIR}/inc/xess
+         >
+ )
++if(NRI_ENABLE_AGILITY_SDK_SUPPORT AND NRI_USE_VCPKG_DIRECTX_HEADERS)
++    target_include_directories(NRI_Shared BEFORE PRIVATE "${NRI_DIRECTX_HEADERS_DIR}")
++    target_link_libraries(NRI_Shared PRIVATE Microsoft::DirectX-Headers)
++endif()
+ target_compile_definitions(NRI_Shared
+     PUBLIC
+-        WIN32_LEAN_AND_MEAN
+-        NOMINMAX
+-        _CRT_SECURE_NO_WARNINGS
++        $<BUILD_INTERFACE:WIN32_LEAN_AND_MEAN>
++        $<BUILD_INTERFACE:NOMINMAX>
++        $<BUILD_INTERFACE:_CRT_SECURE_NO_WARNINGS>
+         ${COMPILE_DEFINITIONS}
+ )
+ target_compile_options(NRI_Shared
+     PUBLIC
+         # Options for Clang/GCC compilers
+         # No "nullability-completeness" caused by VMA
+-        $<$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>,$<CXX_COMPILER_ID:GNU>>:
++        $<BUILD_INTERFACE:$<$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>,$<CXX_COMPILER_ID:GNU>>:
+             $<$<NOT:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>:
+                 -Wextra
+                 -Werror
+@@ -530,14 +541,14 @@ target_compile_options(NRI_Shared
+             >
+             -Wno-missing-field-initializers
+             -Wno-nullability-completeness
+-        >
++        >>
+         # Options for MSVC frontend
+-        $<$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>:
++        $<BUILD_INTERFACE:$<$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>:
+             /W4
+             /WX
+             /wd4324
+             $<$<CONFIG:Release>:/Zi>
+-        >
++        >>
+ )
+ target_compile_features(NRI_Shared
+     PUBLIC
+@@ -753,10 +764,14 @@ if(NRI_ENABLE_D3D12_SUPPORT)
+             $<$<BOOL:${NRI_ENABLE_AMDAGS}>:
+                 "${amdags_SOURCE_DIR}/ags_lib/inc"
+             >
+-            $<$<BOOL:${NRI_ENABLE_AGILITY_SDK_SUPPORT}>:
++            $<$<AND:$<BOOL:${NRI_ENABLE_AGILITY_SDK_SUPPORT}>,$<NOT:$<BOOL:${NRI_USE_VCPKG_DIRECTX_HEADERS}>>>:
+                 ${agilitysdk_SOURCE_DIR}/build/native/include
+             >
+     )
++    if(NRI_ENABLE_AGILITY_SDK_SUPPORT AND NRI_USE_VCPKG_DIRECTX_HEADERS)
++        target_include_directories(NRI_D3D12 BEFORE PRIVATE "${NRI_DIRECTX_HEADERS_DIR}")
++        target_link_libraries(NRI_D3D12 PRIVATE Microsoft::DirectX-Headers Microsoft::DirectX-Guids)
++    endif()
+     target_compile_definitions(NRI_D3D12
+         PRIVATE
+             NRI_AGILITY_SDK_VERSION_MAJOR=$<IF:$<BOOL:${NRI_ENABLE_AGILITY_SDK_SUPPORT}>,${NRI_AGILITY_SDK_VERSION_MAJOR},D3D12_SDK_VERSION>
+@@ -776,7 +791,7 @@ if(NRI_ENABLE_D3D12_SUPPORT)
+             FOLDER "NRI"
+     )
+ 
+-    if(NRI_ENABLE_AGILITY_SDK_SUPPORT)
++    if(NRI_ENABLE_AGILITY_SDK_SUPPORT AND NOT NRI_USE_VCPKG_DIRECTX_HEADERS)
+         message("NRI: using AgilitySDK v1.${NRI_AGILITY_SDK_VERSION_MAJOR}.${NRI_AGILITY_SDK_VERSION_MINOR}")
+ 
+         # Generate "NRIAgilitySDK.h"
+@@ -1310,7 +1325,9 @@ target_include_directories(NRI
+             "${wgpu_native_SOURCE_DIR}/include"
+         >
+     PUBLIC
+-        "Include"
++        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Include>
++        $<INSTALL_INTERFACE:include/NRI>
++        $<INSTALL_INTERFACE:include>
+ )
+ target_compile_definitions(NRI
+     PRIVATE
+@@ -1361,8 +1378,13 @@ target_link_libraries(NRI
+ set_target_properties(NRI
+     PROPERTIES
+         FOLDER "NRI"
+-        ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}"
+ )
++if(NOT NRI_INSTALL AND CMAKE_RUNTIME_OUTPUT_DIRECTORY)
++    set_target_properties(NRI
++        PROPERTIES
++            ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}"
++    )
++endif()
+ 
+ message("NRI: output path '${CMAKE_RUNTIME_OUTPUT_DIRECTORY}'")
+ 
+@@ -1380,7 +1402,7 @@ if(NRI_ENABLE_AMDAGS)
+     )
+ endif()
+ 
+-if(NRI_ENABLE_AGILITY_SDK_SUPPORT)
++if(NRI_ENABLE_AGILITY_SDK_SUPPORT AND NOT NRI_USE_VCPKG_DIRECTX_HEADERS)
+     add_custom_command(TARGET NRI
+         POST_BUILD
+             COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different "${agilitysdk_SOURCE_DIR}/build/native/bin/${BIN_ARCHITECTURE}" "$<TARGET_FILE_DIR:${PROJECT_NAME}>/${NRI_AGILITY_SDK_DIR}"
+@@ -1579,3 +1601,57 @@ if(NRI_ENABLE_SHADERMAKE)
+ 
+     message("NRI: shaders path '${NRI_SHADERS_PATH}'")
+ endif()
++
++if(NRI_INSTALL)
++    include(GNUInstallDirs)
++    include(CMakePackageConfigHelpers)
++
++    set(_nri_install_targets NRI NRI_Shared)
++    if(NRI_ENABLE_NONE_SUPPORT)
++        list(APPEND _nri_install_targets NRI_NONE)
++    endif()
++    if(NRI_ENABLE_D3D11_SUPPORT)
++        list(APPEND _nri_install_targets NRI_D3D11)
++    endif()
++    if(NRI_ENABLE_D3D12_SUPPORT)
++        list(APPEND _nri_install_targets NRI_D3D12)
++    endif()
++    if(NRI_ENABLE_VK_SUPPORT)
++        list(APPEND _nri_install_targets NRI_VK)
++    endif()
++    if(NRI_ENABLE_VALIDATION_SUPPORT)
++        list(APPEND _nri_install_targets NRI_Validation)
++    endif()
++
++    install(TARGETS ${_nri_install_targets}
++        EXPORT ogsr-nri-targets
++        ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
++        LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
++        RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
++    )
++
++    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/Include/"
++        DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/NRI"
++        FILES_MATCHING
++            PATTERN "*.h"
++            PATTERN "*.hlsl"
++    )
++
++    install(EXPORT ogsr-nri-targets
++        FILE ogsr-nri-targets.cmake
++        NAMESPACE NRI::
++        DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/ogsr-nri"
++    )
++
++    set(_nri_config_file "${CMAKE_CURRENT_BINARY_DIR}/ogsr-nri-config.cmake")
++    file(WRITE "${_nri_config_file}"
++        "include(CMakeFindDependencyMacro)\n"
++        "if(${NRI_USE_VCPKG_DIRECTX_HEADERS})\n"
++        "    find_dependency(directx-headers CONFIG)\n"
++        "endif()\n"
++        "include(\"\${CMAKE_CURRENT_LIST_DIR}/ogsr-nri-targets.cmake\")\n"
++    )
++    install(FILES "${_nri_config_file}"
++        DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/ogsr-nri"
++    )
++endif()

@@ -1,0 +1,19 @@
+{
+  "name": "ogsr-nri",
+  "version-date": "2026-12-07",
+  "description": "NRI (NVIDIA-RTX/NRI, v192+ with SwapChainD3D11/D3D12 wrappers and striped PipelineCacheD3D12 locks) for OGSR Engine: static libraries NRI, NRI_Shared, NRI_D3D11, NRI_D3D12, NRI_VK, and NRI_Validation; Agility SDK 621 headers from vcpkg directx-headers; D3D12MA, VMA, and Vulkan-Headers fetched via vcpkg; no NVAPI, AMD AGS, NVTX, WGPU, NIS, NGX, FFX, or XeSS.",
+  "homepage": "https://github.com/NVIDIA-RTX/NRI",
+  "license": "MIT",
+  "supports": "windows & x64 & !uwp & static",
+  "dependencies": [
+    "directx-headers",
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ]
+}
