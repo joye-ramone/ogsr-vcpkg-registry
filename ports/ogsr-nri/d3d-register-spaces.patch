@@ -1,0 +1,31 @@
+diff --git a/Source/Validation/DeviceVal.hpp b/Source/Validation/DeviceVal.hpp
+index 7e7da0d..525ca65 100644
+--- a/Source/Validation/DeviceVal.hpp
++++ b/Source/Validation/DeviceVal.hpp
+@@ -578,6 +578,10 @@ NRI_INLINE Result DeviceVal::CreatePipelineLayout(const PipelineLayoutDesc& pipe
+         NRI_RETURN_ON_FAILURE(this, deviceDesc.shaderFeatures.drawIndex, Result::INVALID_ARGUMENT, "'ENABLE_DRAW_INDEX_EMULATION' requires 'shaderFeatures.drawIndex'");
+ 
+     NRI_RETURN_ON_FAILURE(this, pipelineLayoutDesc.descriptorSetNum == 0 || pipelineLayoutDesc.descriptorSets != nullptr, Result::INVALID_ARGUMENT, "'descriptorSets' is NULL");
++
++    // OGSR: a register space is Vulkan's set index. D3D reads registers by stage, and the engine's HLSL declares no space: the root and
++    // every set are in space 0. The root signature (D3D12) still refuses ranges that really overlap
++    const bool isRegisterSpaceUnique = deviceDesc.graphicsAPI != GraphicsAPI::D3D11 && deviceDesc.graphicsAPI != GraphicsAPI::D3D12;
+     Scratch<uint32_t> spaces = NRI_ALLOCATE_SCRATCH(*this, uint32_t, pipelineLayoutDesc.descriptorSetNum);
+ 
+     uint32_t rangeNum = 0;
+@@ -609,13 +613,13 @@ NRI_INLINE Result DeviceVal::CreatePipelineLayout(const PipelineLayoutDesc& pipe
+         for (; n < i && spaces[n] != descriptorSetDesc.registerSpace; n++)
+             ;
+ 
+-        NRI_RETURN_ON_FAILURE(this, n == i, Result::INVALID_ARGUMENT, "'descriptorSets[%u].registerSpace=%u' is already in use", i, descriptorSetDesc.registerSpace);
++        NRI_RETURN_ON_FAILURE(this, n == i || !isRegisterSpaceUnique, Result::INVALID_ARGUMENT, "'descriptorSets[%u].registerSpace=%u' is already in use", i, descriptorSetDesc.registerSpace);
+         spaces[i] = descriptorSetDesc.registerSpace;
+ 
+         rangeNum += descriptorSetDesc.rangeNum;
+     }
+ 
+-    if (pipelineLayoutDesc.rootDescriptorNum || pipelineLayoutDesc.rootSamplerNum) {
++    if (isRegisterSpaceUnique && (pipelineLayoutDesc.rootDescriptorNum || pipelineLayoutDesc.rootSamplerNum)) {
+         uint32_t n = 0;
+         for (; n < pipelineLayoutDesc.descriptorSetNum && spaces[n] != pipelineLayoutDesc.rootRegisterSpace; n++)
+             ;

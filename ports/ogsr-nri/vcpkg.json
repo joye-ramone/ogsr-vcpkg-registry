@@ -1,7 +1,8 @@
 {
   "name": "ogsr-nri",
   "version-date": "2026-12-07",
-  "description": "NRI (NVIDIA-RTX/NRI, v192+ with SwapChainD3D11/D3D12 wrappers and striped PipelineCacheD3D12 locks) for OGSR Engine: static libraries NRI, NRI_Shared, NRI_D3D11, NRI_D3D12, NRI_VK, and NRI_Validation; Agility SDK 621 headers from vcpkg directx-headers; D3D12MA, VMA, and Vulkan-Headers fetched via vcpkg; no NVAPI, AMD AGS, NVTX, WGPU, NIS, NGX, FFX, or XeSS.",
+  "port-version": 1,
+  "description": "NRI (NVIDIA-RTX/NRI, NRI_VERSION 192) for OGSR Engine: static libraries NRI, NRI_Shared, NRI_NONE, NRI_D3D11, NRI_D3D12 and NRI_Validation (the validation layer takes repeated register spaces on D3D); D3D12 headers from vcpkg directx-headers in place of the Agility SDK nuget (enhanced barriers and the GPU upload heap compiled in, no Agility runtime); D3D12MA fetched via vcpkg; no AMD AGS, NVTX, WGPU, NIS, NGX, FFX, or XeSS.",
   "homepage": "https://github.com/NVIDIA-RTX/NRI",
   "license": "MIT",
   "supports": "windows & x64 & !uwp & static",
@@ -15,5 +16,16 @@
       "name": "vcpkg-cmake-config",
       "host": true
     }
-  ]
+  ],
+  "default-features": [
+    "vulkan"
+  ],
+  "features": {
+    "nvapi": {
+      "description": "NRI with NVAPI (real D3D11 deferred contexts on NVIDIA GPUs instead of emulated command buffers); installs nvapi64.lib and NVAPI's headers as <nvapi/nvapi.h>"
+    },
+    "vulkan": {
+      "description": "The Vulkan backend (NRI_VK.lib); VMA and Vulkan-Headers fetched via vcpkg"
+    }
+  }
 }

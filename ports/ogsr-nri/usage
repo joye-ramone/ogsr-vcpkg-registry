@@ -1,13 +1,31 @@
-ogsr-nri provides NVIDIA Render Interface (NRI) as static libraries (D3D11, D3D12, Vulkan, and Validation):
+ogsr-nri provides NVIDIA Render Interface (NRI) as static libraries (D3D11, D3D12, NONE and Validation; Vulkan and NVAPI as features):
 
     include:  <NRI/NRI.h>, <NRI/NRIDescs.h>, <NRI/Extensions/NRIDeviceCreation.h>,
               <NRI/Extensions/NRIHelper.h>, <NRI/Extensions/NRIDescriptorHeap.h>,
               <NRI/Extensions/NRIRayTracing.h>, <NRI/Extensions/NRIStreamer.h>,
               <NRI/Extensions/NRISwapChain.h>, <NRI/Extensions/NRIWrapperD3D11.h>,
               <NRI/Extensions/NRIWrapperD3D12.h>, <NRI/Extensions/NRIWrapperVK.h>
-    libs:     NRI.lib, NRI_Shared.lib, NRI_D3D11.lib, NRI_D3D12.lib, NRI_VK.lib, NRI_Validation.lib
+    libs:     NRI.lib, NRI_Shared.lib, NRI_NONE.lib, NRI_D3D11.lib, NRI_D3D12.lib, NRI_Validation.lib
               (+ d3d11.lib, d3d12.lib, dxgi.lib, dxguid.lib, gdi32.lib, user32.lib from the Windows SDK,
               DirectX-Guids.lib from directx-headers)
+
+Features:
+
+    vulkan (default)  NRI_VK.lib. With MSBuild's vcpkg integration every installed library is linked: a consumer
+                      without a Vulkan path asks for the port with "default-features": false.
+    nvapi             NRI built with NVAPI; installs nvapi64.lib and <nvapi/nvapi.h>. With a device the application
+                      made (nriCreateDeviceFromD3D11Device / ...D3D12Device): call NvAPI_Initialize() before the device
+                      is created and set disableNVAPIInitialization in the creation desc. Otherwise, and always without
+                      this feature, NRI's D3D11 command buffers are emulated (recorded into a buffer, replayed on the
+                      immediate context at submit) instead of deferred contexts.
+
+Built with NRI_ENABLE_AGILITY_SDK_SUPPORT against vcpkg's directx-headers: enhanced barriers and
+MemoryLocation::DEVICE_UPLOAD (D3D12_HEAP_TYPE_GPU_UPLOAD) are compiled in and used when the D3D12 runtime has them.
+No Agility SDK runtime is installed and the application exports no D3D12SDKVersion: NRI runs on the OS runtime
+(NRIAgilitySDK.h is not installed).
+
+The validation layer (DeviceCreation*Desc::enableNRIValidation) takes register spaces that repeat inside a pipeline
+layout on D3D11 / D3D12 (HLSL without explicit spaces: everything in space 0).
 
 With MSBuild's vcpkg integration the libraries are linked automatically.
 In CMake:
