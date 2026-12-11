@@ -26,6 +26,8 @@
 #                                  declares no space has the root constant buffers, each stage's texture set and the sampler set of a
 #                                  pipeline layout all in space 0. The backends need no change: D3D12 takes the spaces as given and
 #                                  groups ranges by stage, D3D11 does not read them. Vulkan's check is kept.
+#   vulkan-present-mode-log.patch  logs the selected Vulkan swapchain present mode.
+#   vulkan-loader-override.patch   lets a Vulkan consumer supply a vkGetInstanceProcAddr callback for vendor integrations.
 # Source edits (vcpkg_replace_string, CMakeLists.txt only): no /WX (a port must not fail on a new compiler's warnings), no /Zi in
 # Release (vcpkg's /Z7 keeps the debug info inside the libraries).
 
@@ -40,6 +42,8 @@ vcpkg_from_github(
     PATCHES
         vcpkg-build-and-install.patch
         d3d-register-spaces.patch
+        vulkan-present-mode-log.patch
+        vulkan-loader-override.patch
 )
 
 vcpkg_from_github(

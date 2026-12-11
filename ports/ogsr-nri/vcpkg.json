@@ -1,7 +1,7 @@
 {
   "name": "ogsr-nri",
   "version-date": "2026-12-07",
-  "port-version": 1,
+  "port-version": 2,
   "description": "NRI (NVIDIA-RTX/NRI, NRI_VERSION 192) for OGSR Engine: static libraries NRI, NRI_Shared, NRI_NONE, NRI_D3D11, NRI_D3D12 and NRI_Validation (the validation layer takes repeated register spaces on D3D); D3D12 headers from vcpkg directx-headers in place of the Agility SDK nuget (enhanced barriers and the GPU upload heap compiled in, no Agility runtime); D3D12MA fetched via vcpkg; no AMD AGS, NVTX, WGPU, NIS, NGX, FFX, or XeSS.",
   "homepage": "https://github.com/NVIDIA-RTX/NRI",
   "license": "MIT",

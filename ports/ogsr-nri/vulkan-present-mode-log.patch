@@ -1,0 +1,21 @@
+diff --git a/Source/VK/SwapChainVK.hpp b/Source/VK/SwapChainVK.hpp
+--- a/Source/VK/SwapChainVK.hpp
++++ b/Source/VK/SwapChainVK.hpp
+@@ -471,6 +471,17 @@ Result SwapChainVK::Create(const SwapChainDesc& swapChainDesc) {
+         // Create
+         VkResult vkResult = vk.CreateSwapchainKHR(m_Device, &swapchainInfo, m_Device.GetVkAllocationCallbacks(), &m_Handle);
+         NRI_RETURN_ON_BAD_VKRESULT(&m_Device, vkResult, "vkCreateSwapchainKHR");
++        const char* modeName = "unknown";
++        switch (swapchainInfo.presentMode) {
++            case VK_PRESENT_MODE_IMMEDIATE_KHR: modeName = "IMMEDIATE"; break;
++            case VK_PRESENT_MODE_MAILBOX_KHR: modeName = "MAILBOX"; break;
++            case VK_PRESENT_MODE_FIFO_KHR: modeName = "FIFO"; break;
++            case VK_PRESENT_MODE_FIFO_RELAXED_KHR: modeName = "FIFO_RELAXED"; break;
++            case VK_PRESENT_MODE_FIFO_LATEST_READY_EXT: modeName = "FIFO_LATEST_READY"; break;
++            default: break;
++        }
++        NRI_REPORT_INFO(&m_Device, "Vulkan swapchain present mode: %s (%d)", modeName, (int)swapchainInfo.presentMode);
++
+     }
+ 
+ #ifndef _WIN32

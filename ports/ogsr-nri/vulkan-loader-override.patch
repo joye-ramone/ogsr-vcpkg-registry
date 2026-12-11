@@ -1,0 +1,46 @@
+diff --git a/Include/Extensions/NRIDeviceCreation.h b/Include/Extensions/NRIDeviceCreation.h
+--- a/Include/Extensions/NRIDeviceCreation.h
++++ b/Include/Extensions/NRIDeviceCreation.h
+@@ -103,6 +103,7 @@ NriStruct(DeviceCreationDesc) {
+     bool disableVKRayTracing;                   // to save CPU memory in some implementations
+     bool disableD3D12EnhancedBarriers;          // even if AgilitySDK is in use, some apps still use legacy barriers. It can be important for integrations
+     bool disableD3D12BreakOnError;              // D3D12: don't "SetBreakOnSeverity" for "ERROR" and "CORRUPTION" (messages still go through "CallbackInterface", if supported)
++    NriOptional void* vkGetInstanceProcAddr;    // optional PFN_vkGetInstanceProcAddr for Vulkan integrations
+ };
+ 
+ // if "adapterDescs == NULL", then "adapterDescNum" is set to the number of adapters
+diff --git a/Source/VK/DeviceVK.h b/Source/VK/DeviceVK.h
+--- a/Source/VK/DeviceVK.h
++++ b/Source/VK/DeviceVK.h
+@@ -306,7 +306,7 @@
+     void ProcessDeviceExtensions(Vector<const char*>& desiredDeviceExts, bool disableRayTracing, DeviceLostInfoLevel deviceLostInfoLevel);
+     void ReportMemoryTypes();
+     Result CreateInstance(bool enableGraphicsAPIValidation, const Vector<const char*>& desiredInstanceExts, const void* instanceCreateInfoNext);
+-    Result ResolvePreInstanceDispatchTable();
++    Result ResolvePreInstanceDispatchTable(void* getInstanceProcAddr);
+     Result ResolveInstanceDispatchTable(const Vector<const char*>& desiredInstanceExts);
+     Result ResolveDispatchTable(const Vector<const char*>& desiredDeviceExts);
+ 
+diff --git a/Source/VK/DeviceVK.hpp b/Source/VK/DeviceVK.hpp
+--- a/Source/VK/DeviceVK.hpp
++++ b/Source/VK/DeviceVK.hpp
+@@ -768,7 +768,7 @@
+         for (uint32_t i = 0; i < desc.vkExtensions.instanceExtensionNum; i++)
+             desiredInstanceExts.push_back(desc.vkExtensions.instanceExtensions[i]);
+ 
+-        Result res = ResolvePreInstanceDispatchTable();
++        Result res = ResolvePreInstanceDispatchTable(desc.vkGetInstanceProcAddr);
+         if (res != Result::SUCCESS)
+             return res;
+ 
+@@ -2312,7 +2312,8 @@
+-Result DeviceVK::ResolvePreInstanceDispatchTable() {
++Result DeviceVK::ResolvePreInstanceDispatchTable(void* getInstanceProcAddr) {
+     m_VK = {};
+ 
+-    m_VK.GetInstanceProcAddr = (PFN_vkGetInstanceProcAddr)GetSharedLibraryFunction(*m_Loader, "vkGetInstanceProcAddr");
++    m_VK.GetInstanceProcAddr = getInstanceProcAddr ? (PFN_vkGetInstanceProcAddr)getInstanceProcAddr
++                                                   : (PFN_vkGetInstanceProcAddr)GetSharedLibraryFunction(*m_Loader, "vkGetInstanceProcAddr");
+     if (!m_VK.GetInstanceProcAddr) {
+         NRI_REPORT_ERROR(this, "Failed to get 'vkGetInstanceProcAddr'");
+         return Result::UNSUPPORTED;
