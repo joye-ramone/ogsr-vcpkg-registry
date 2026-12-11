@@ -88,5 +88,10 @@ foreach(api dx11 dx12)
 endforeach()
 install(FILES "${KIT}/signedbin/amd_fidelityfx_loader_dx12.lib" DESTINATION lib)
 install(FILES "${KIT}/signedbin/amd_fidelityfx_loader_dx12.dll" "${KIT}/signedbin/amd_fidelityfx_upscaler_dx12.dll" "${KIT}/signedbin/amd_fidelityfx_framegeneration_dx12.dll" DESTINATION bin)
+install(FILES
+    "${KIT}/signedbin/amd_fidelityfx_loader_vk.dll"
+    "${KIT}/signedbin/amd_fidelityfx_upscaler_vk.dll"
+    "${KIT}/signedbin/amd_fidelityfx_framegeneration_vk.dll"
+    DESTINATION bin)
 configure_package_config_file(ogsr-fidelityfx-fsr4-config.cmake.in "${CMAKE_CURRENT_BINARY_DIR}/ogsr-fidelityfx-fsr4-config.cmake" INSTALL_DESTINATION share/ogsr-fidelityfx-fsr4)
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/ogsr-fidelityfx-fsr4-config.cmake" DESTINATION share/ogsr-fidelityfx-fsr4)
