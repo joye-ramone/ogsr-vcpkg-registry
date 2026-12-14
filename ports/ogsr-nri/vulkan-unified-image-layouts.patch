@@ -1,0 +1,157 @@
+diff --git a/Include/Extensions/NRIDeviceCreation.h b/Include/Extensions/NRIDeviceCreation.h
+index 1111111..2222222 100644
+--- a/Include/Extensions/NRIDeviceCreation.h
++++ b/Include/Extensions/NRIDeviceCreation.h
+@@ -101,6 +101,7 @@ NriStruct(DeviceCreationDesc) {
+ 
+     // Switches (enabled by default)
+     bool disableVKRayTracing;                   // to save CPU memory in some implementations
++    bool disableVKUnifiedImageLayouts;          // disable VK_KHR_unified_image_layouts
+     bool disableD3D12EnhancedBarriers;          // even if AgilitySDK is in use, some apps still use legacy barriers. It can be important for integrations
+     bool disableD3D12BreakOnError;              // D3D12: don't "SetBreakOnSeverity" for "ERROR" and "CORRUPTION" (messages still go through "CallbackInterface", if supported)
+     NriOptional void* vkGetInstanceProcAddr;    // optional PFN_vkGetInstanceProcAddr for Vulkan integrations
+diff --git a/Source/VK/CommandBufferVK.hpp b/Source/VK/CommandBufferVK.hpp
+index 1111111..2222222 100644
+--- a/Source/VK/CommandBufferVK.hpp
++++ b/Source/VK/CommandBufferVK.hpp
+@@ -2322,12 +2322,14 @@ NRI_INLINE void CommandBufferVK::CopyTexture(Texture& dstTexture, const TextureR
+     }
+ 
+     const auto& vk = m_Device.GetDispatchTable();
++    const VkImageLayout srcLayout = m_Device.GetDesc().features.unifiedTextureLayouts ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
++    const VkImageLayout dstLayout = m_Device.GetDesc().features.unifiedTextureLayouts ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+     if (m_Device.m_IsSupported.copyCommands2) {
+         VkCopyImageInfo2 info = {VK_STRUCTURE_TYPE_COPY_IMAGE_INFO_2};
+         info.srcImage = src.GetHandle();
+-        info.srcImageLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
++        info.srcImageLayout = srcLayout;
+         info.dstImage = dst.GetHandle();
+-        info.dstImageLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
++        info.dstImageLayout = dstLayout;
+         info.regionCount = regionNum;
+         info.pRegions = regions;
+ 
+@@ -2342,7 +2344,7 @@ NRI_INLINE void CommandBufferVK::CopyTexture(Texture& dstTexture, const TextureR
+             regionsLegacy[i].extent = regions[i].extent;
+         }
+ 
+-        vk.CmdCopyImage(m_Handle, src.GetHandle(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dst.GetHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, regionNum, regionsLegacy);
++        vk.CmdCopyImage(m_Handle, src.GetHandle(), srcLayout, dst.GetHandle(), dstLayout, regionNum, regionsLegacy);
+     }
+ }
+ 
+@@ -2406,12 +2408,14 @@ NRI_INLINE void CommandBufferVK::ResolveTexture(Texture& dstTexture, const Textu
+     }
+ 
+     const auto& vk = m_Device.GetDispatchTable();
++    const VkImageLayout srcLayout = m_Device.GetDesc().features.unifiedTextureLayouts ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
++    const VkImageLayout dstLayout = m_Device.GetDesc().features.unifiedTextureLayouts ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+     if (m_Device.m_IsSupported.copyCommands2) {
+         VkResolveImageInfo2 info = {VK_STRUCTURE_TYPE_RESOLVE_IMAGE_INFO_2};
+         info.srcImage = src.GetHandle();
+-        info.srcImageLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
++        info.srcImageLayout = srcLayout;
+         info.dstImage = dst.GetHandle();
+-        info.dstImageLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
++        info.dstImageLayout = dstLayout;
+         info.regionCount = regionNum;
+         info.pRegions = regions;
+ 
+@@ -2442,7 +2446,7 @@ NRI_INLINE void CommandBufferVK::ResolveTexture(Texture& dstTexture, const Textu
+             regionsLegacy[i].extent = regions[i].extent;
+         }
+ 
+-        vk.CmdResolveImage(m_Handle, src.GetHandle(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dst.GetHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, regionNum, regionsLegacy);
++        vk.CmdResolveImage(m_Handle, src.GetHandle(), srcLayout, dst.GetHandle(), dstLayout, regionNum, regionsLegacy);
+     }
+ }
+ 
+@@ -2508,11 +2512,12 @@ NRI_INLINE void CommandBufferVK::UploadBufferToTexture(Texture& dstTexture, cons
+     };
+ 
+     const auto& vk = m_Device.GetDispatchTable();
++    const VkImageLayout dstLayout = m_Device.GetDesc().features.unifiedTextureLayouts ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+     if (m_Device.m_IsSupported.copyCommands2) {
+         VkCopyBufferToImageInfo2 info = {VK_STRUCTURE_TYPE_COPY_BUFFER_TO_IMAGE_INFO_2};
+         info.srcBuffer = src.GetHandle();
+         info.dstImage = dst.GetHandle();
+-        info.dstImageLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
++        info.dstImageLayout = dstLayout;
+         info.regionCount = 1;
+         info.pRegions = &region;
+ 
+@@ -2526,7 +2531,7 @@ NRI_INLINE void CommandBufferVK::UploadBufferToTexture(Texture& dstTexture, cons
+         regionLegacy.imageOffset = region.imageOffset;
+         regionLegacy.imageExtent = region.imageExtent;
+ 
+-        vk.CmdCopyBufferToImage(m_Handle, src.GetHandle(), dst.GetHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &regionLegacy);
++        vk.CmdCopyBufferToImage(m_Handle, src.GetHandle(), dst.GetHandle(), dstLayout, 1, &regionLegacy);
+     }
+ }
+ 
+@@ -2592,10 +2597,11 @@ NRI_INLINE void CommandBufferVK::ReadbackTextureToBuffer(Buffer& dstBuffer, cons
+     };
+ 
+     const auto& vk = m_Device.GetDispatchTable();
++    const VkImageLayout srcLayout = m_Device.GetDesc().features.unifiedTextureLayouts ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+     if (m_Device.m_IsSupported.copyCommands2) {
+         VkCopyImageToBufferInfo2 info = {VK_STRUCTURE_TYPE_COPY_IMAGE_TO_BUFFER_INFO_2};
+         info.srcImage = src.GetHandle();
+-        info.srcImageLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
++        info.srcImageLayout = srcLayout;
+         info.dstBuffer = dst.GetHandle();
+         info.regionCount = 1;
+         info.pRegions = &region;
+@@ -2610,7 +2616,7 @@ NRI_INLINE void CommandBufferVK::ReadbackTextureToBuffer(Buffer& dstBuffer, cons
+         regionLegacy.imageOffset = region.imageOffset;
+         regionLegacy.imageExtent = region.imageExtent;
+ 
+-        vk.CmdCopyImageToBuffer(m_Handle, src.GetHandle(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dst.GetHandle(), 1, &regionLegacy);
++        vk.CmdCopyImageToBuffer(m_Handle, src.GetHandle(), srcLayout, dst.GetHandle(), 1, &regionLegacy);
+     }
+ }
+ 
+diff --git a/Source/VK/DeviceVK.h b/Source/VK/DeviceVK.h
+index 1111111..2222222 100644
+--- a/Source/VK/DeviceVK.h
++++ b/Source/VK/DeviceVK.h
+@@ -303,7 +303,7 @@ private:
+     VkResult CreateVma();
+     void FilterInstanceLayers(Vector<const char*>& layers);
+     void ProcessInstanceExtensions(Vector<const char*>& desiredInstanceExts);
+-    void ProcessDeviceExtensions(Vector<const char*>& desiredDeviceExts, bool disableRayTracing, DeviceLostInfoLevel deviceLostInfoLevel);
++    void ProcessDeviceExtensions(Vector<const char*>& desiredDeviceExts, bool disableRayTracing, bool disableUnifiedImageLayouts, DeviceLostInfoLevel deviceLostInfoLevel);
+     void ReportMemoryTypes();
+     Result CreateInstance(bool enableGraphicsAPIValidation, const Vector<const char*>& desiredInstanceExts, const void* instanceCreateInfoNext);
+     Result ResolvePreInstanceDispatchTable(void* getInstanceProcAddr);
+diff --git a/Source/VK/DeviceVK.hpp b/Source/VK/DeviceVK.hpp
+index 1111111..2222222 100644
+--- a/Source/VK/DeviceVK.hpp
++++ b/Source/VK/DeviceVK.hpp
+@@ -564,7 +564,7 @@ void DeviceVK::ProcessInstanceExtensions(Vector<const char*>& desiredInstanceExt
+         desiredInstanceExts.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+ }
+ 
+-void DeviceVK::ProcessDeviceExtensions(Vector<const char*>& desiredDeviceExts, bool disableRayTracing, DeviceLostInfoLevel deviceLostInfoLevel) {
++void DeviceVK::ProcessDeviceExtensions(Vector<const char*>& desiredDeviceExts, bool disableRayTracing, bool disableUnifiedImageLayouts, DeviceLostInfoLevel deviceLostInfoLevel) {
+     // Query extensions
+     uint32_t extensionNum = 0;
+     m_VK.EnumerateDeviceExtensionProperties(m_PhysicalDevice, nullptr, &extensionNum, nullptr);
+@@ -640,7 +640,7 @@ void DeviceVK::ProcessDeviceExtensions(Vector<const char*>& desiredDeviceExts, b
+     APPEND_EXT(true, VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+     APPEND_EXT(true, VK_GOOGLE_DISPLAY_TIMING_EXTENSION_NAME);
+     APPEND_EXT(true, VK_KHR_SWAPCHAIN_MUTABLE_FORMAT_EXTENSION_NAME);
+-    APPEND_EXT(true, VK_KHR_UNIFIED_IMAGE_LAYOUTS_EXTENSION_NAME);
++    APPEND_EXT(!disableUnifiedImageLayouts, VK_KHR_UNIFIED_IMAGE_LAYOUTS_EXTENSION_NAME);
+     APPEND_EXT(true, VK_KHR_SAMPLER_YCBCR_CONVERSION_EXTENSION_NAME);
+     APPEND_EXT(true, VK_KHR_VIDEO_QUEUE_EXTENSION_NAME);
+     APPEND_EXT(true, VK_KHR_VIDEO_DECODE_QUEUE_EXTENSION_NAME);
+@@ -903,7 +903,7 @@ Result DeviceVK::Create(const DeviceCreationDesc& desc, const CallbackInterface&
+         desiredDeviceExts.push_back(desc.vkExtensions.deviceExtensions[i]);
+ 
+     if (!isWrapper)
+-        ProcessDeviceExtensions(desiredDeviceExts, desc.disableVKRayTracing, desc.deviceLostInfoLevel);
++        ProcessDeviceExtensions(desiredDeviceExts, desc.disableVKRayTracing, desc.disableVKUnifiedImageLayouts, desc.deviceLostInfoLevel);
+ 
+     { // Video codec operations enabled on the device
+         VkVideoCodecOperationFlagsKHR enabledDecodeCodecOperations = 0;

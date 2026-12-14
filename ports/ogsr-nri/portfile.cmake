@@ -29,6 +29,7 @@
 #   vulkan-present-mode-log.patch          logs the selected Vulkan swapchain present mode.
 #   vulkan-loader-override.patch           lets a Vulkan consumer supply a vkGetInstanceProcAddr callback for vendor integrations.
 #   vulkan-descriptor-heap-tables.patch    maps descriptor set tables via VK_DESCRIPTOR_MAPPING_SOURCE_HEAP_WITH_PUSH_INDEX_EXT and adds CmdSetDescriptorTable to DescriptorHeapInterface so all Vulkan pipelines can run on VK_EXT_descriptor_heap without mixing VkDescriptorSet.
+#   vulkan-unified-image-layouts.patch     adds disableVKUnifiedImageLayouts to DeviceCreationDesc and uses VK_IMAGE_LAYOUT_GENERAL for Vulkan transfer commands (CopyTexture, ResolveTexture, UploadBufferToTexture, ReadbackTextureToBuffer) when VK_KHR_unified_image_layouts is active.
 # Source edits (vcpkg_replace_string, CMakeLists.txt only): no /WX (a port must not fail on a new compiler's warnings), no /Zi in
 # Release (vcpkg's /Z7 keeps the debug info inside the libraries).
 
@@ -46,6 +47,7 @@ vcpkg_from_github(
         vulkan-present-mode-log.patch
         vulkan-loader-override.patch
         vulkan-descriptor-heap-tables.patch
+        vulkan-unified-image-layouts.patch
 )
 
 vcpkg_from_github(
