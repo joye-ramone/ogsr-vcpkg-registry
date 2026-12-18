@@ -1,5 +1,5 @@
 diff --git a/Include/Extensions/NRIDescriptorHeap.h b/Include/Extensions/NRIDescriptorHeap.h
-index 478c803..6258b25 100644
+index 53a45a1..32ec53c 100644
 --- a/Include/Extensions/NRIDescriptorHeap.h
 +++ b/Include/Extensions/NRIDescriptorHeap.h
 @@ -28,6 +28,12 @@ NriStruct(WriteSamplerDescriptorsDesc) {
@@ -24,10 +24,10 @@ index 478c803..6258b25 100644
  };
  
 diff --git a/Source/Creation/Creation.cpp b/Source/Creation/Creation.cpp
-index b916b70..2959f77 100644
+index dc3520f..c32fc06 100644
 --- a/Source/Creation/Creation.cpp
 +++ b/Source/Creation/Creation.cpp
-@@ -1435,9 +1435,11 @@ NRI_API PipelineLayoutSettingsDesc NRI_CALL nriFitPipelineLayoutSettingsIntoDevi
+@@ -1540,9 +1540,11 @@ NRI_API PipelineLayoutSettingsDesc NRI_CALL nriFitPipelineLayoutSettingsIntoDevi
      uint32_t rootSamplerNum = pipelineLayoutSettingsDesc.rootSamplerNum;
  
      if (pipelineLayoutSettingsDesc.useDescriptorHeap) {
@@ -42,7 +42,7 @@ index b916b70..2959f77 100644
  
          if (rootDescriptorNum > deviceDesc.descriptorHeap.rootDescriptorMaxNum)
              rootDescriptorNum = deviceDesc.descriptorHeap.rootDescriptorMaxNum;
-@@ -1446,6 +1448,12 @@ NRI_API PipelineLayoutSettingsDesc NRI_CALL nriFitPipelineLayoutSettingsIntoDevi
+@@ -1551,6 +1553,12 @@ NRI_API PipelineLayoutSettingsDesc NRI_CALL nriFitPipelineLayoutSettingsIntoDevi
              rootSamplerNum = deviceDesc.descriptorHeap.rootSamplerMaxNum;
  
          uint32_t freeRootDataSize = deviceDesc.descriptorHeap.rootConstantMaxSize;
@@ -56,10 +56,10 @@ index b916b70..2959f77 100644
              // D3D12 emulation injects root parameters that consume the same root-data budget
              uint32_t reservedRootDataSize = 0;
 diff --git a/Source/D3D12/ImplD3D12.cpp b/Source/D3D12/ImplD3D12.cpp
-index e4df437..4b02a1a 100644
+index 8e19d13..d1166a1 100644
 --- a/Source/D3D12/ImplD3D12.cpp
 +++ b/Source/D3D12/ImplD3D12.cpp
-@@ -773,6 +773,9 @@ static void NRI_CALL CmdSetDescriptorHeap(CommandBuffer& commandBuffer, const De
+@@ -731,6 +731,9 @@ static void NRI_CALL CmdSetDescriptorHeap(CommandBuffer& commandBuffer, const De
      ((DescriptorHeapD3D12&)descriptorHeap).Bind(((CommandBufferD3D12&)commandBuffer).GetGraphicsCommandList());
  }
  
@@ -69,7 +69,7 @@ index e4df437..4b02a1a 100644
  Result DeviceD3D12::FillFunctionTable(DescriptorHeapInterface& table) const {
      if (!m_Desc.features.descriptorHeap)
          return Result::UNSUPPORTED;
-@@ -782,6 +785,7 @@ Result DeviceD3D12::FillFunctionTable(DescriptorHeapInterface& table) const {
+@@ -740,6 +743,7 @@ Result DeviceD3D12::FillFunctionTable(DescriptorHeapInterface& table) const {
      table.WriteResourceDescriptors = ::WriteResourceDescriptors;
      table.WriteSamplerDescriptors = ::WriteSamplerDescriptors;
      table.CmdSetDescriptorHeap = ::CmdSetDescriptorHeap;
@@ -78,10 +78,10 @@ index e4df437..4b02a1a 100644
      return Result::SUCCESS;
  }
 diff --git a/Source/Metal/ImplMetal.cpp b/Source/Metal/ImplMetal.cpp
-index a5c745c..3fdfa9c 100644
+index 9502eee..f83c8ee 100644
 --- a/Source/Metal/ImplMetal.cpp
 +++ b/Source/Metal/ImplMetal.cpp
-@@ -791,12 +791,16 @@ static void NRI_CALL CmdSetDescriptorHeap(CommandBuffer& commandBuffer, const De
+@@ -753,12 +753,16 @@ static void NRI_CALL CmdSetDescriptorHeap(CommandBuffer& commandBuffer, const De
      ((CommandBufferMetal&)commandBuffer).CmdSetDescriptorPool((const DescriptorPool&)heap);
  }
  
@@ -99,10 +99,10 @@ index a5c745c..3fdfa9c 100644
      return Result::SUCCESS;
  }
 diff --git a/Source/NONE/ImplNONE.cpp b/Source/NONE/ImplNONE.cpp
-index 68c3a56..5715e01 100644
+index f0e01a9..a97bdce 100644
 --- a/Source/NONE/ImplNONE.cpp
 +++ b/Source/NONE/ImplNONE.cpp
-@@ -848,12 +848,16 @@ static Result NRI_CALL WriteSamplerDescriptors(DescriptorHeap&, const WriteSampl
+@@ -813,12 +813,16 @@ static Result NRI_CALL WriteSamplerDescriptors(DescriptorHeap&, const WriteSampl
  static void NRI_CALL CmdSetDescriptorHeap(CommandBuffer&, const DescriptorHeap&) {
  }
  
@@ -120,10 +120,10 @@ index 68c3a56..5715e01 100644
      return Result::SUCCESS;
  }
 diff --git a/Source/VK/CommandBufferVK.h b/Source/VK/CommandBufferVK.h
-index bd92cd6..4504c71 100644
+index cd348b8..e0eb5e6 100644
 --- a/Source/VK/CommandBufferVK.h
 +++ b/Source/VK/CommandBufferVK.h
-@@ -48,6 +48,7 @@ struct CommandBufferVK final : public DebugNameBase {
+@@ -42,6 +42,7 @@ struct CommandBufferVK final : public DebugNameBase {
      void SetPipeline(const Pipeline& pipeline);
      void SetPipelineLayout(BindPoint bindPoint, const PipelineLayout& pipelineLayout);
      void SetDescriptorSet(const SetDescriptorSetDesc& setDescriptorSetDesc);
@@ -132,10 +132,10 @@ index bd92cd6..4504c71 100644
      void SetRootDescriptor(const SetRootDescriptorDesc& setRootDescriptorDesc);
      void Barrier(const BarrierDesc& barrierDesc);
 diff --git a/Source/VK/CommandBufferVK.hpp b/Source/VK/CommandBufferVK.hpp
-index 83ca6f7..631eec6 100644
+index 45e3d92..75ae312 100644
 --- a/Source/VK/CommandBufferVK.hpp
 +++ b/Source/VK/CommandBufferVK.hpp
-@@ -2116,6 +2116,22 @@ NRI_INLINE void CommandBufferVK::SetDescriptorSet(const SetDescriptorSetDesc& se
+@@ -546,6 +546,22 @@ NRI_INLINE void CommandBufferVK::SetDescriptorSet(const SetDescriptorSetDesc& se
      }
  }
  
@@ -159,10 +159,10 @@ index 83ca6f7..631eec6 100644
      const auto& bindingInfo = m_PipelineLayout->GetBindingInfo();
      const PushConstantBindingDesc& pushConstantBindingDesc = bindingInfo.pushConstants[setRootConstantsDesc.rootConstantIndex];
 diff --git a/Source/VK/ImplVK.cpp b/Source/VK/ImplVK.cpp
-index 2d41c93..7b0bc1d 100644
+index 8ae36ef..92b2bde 100644
 --- a/Source/VK/ImplVK.cpp
 +++ b/Source/VK/ImplVK.cpp
-@@ -773,6 +773,10 @@ static void NRI_CALL CmdSetDescriptorHeap(CommandBuffer& commandBuffer, const De
+@@ -734,6 +734,10 @@ static void NRI_CALL CmdSetDescriptorHeap(CommandBuffer& commandBuffer, const De
      ((DescriptorHeapVK&)descriptorHeap).Bind((CommandBufferVK&)commandBuffer);
  }
  
@@ -173,7 +173,7 @@ index 2d41c93..7b0bc1d 100644
  Result DeviceVK::FillFunctionTable(DescriptorHeapInterface& table) const {
      if (!m_Desc.features.descriptorHeap)
          return Result::UNSUPPORTED;
-@@ -782,6 +786,7 @@ Result DeviceVK::FillFunctionTable(DescriptorHeapInterface& table) const {
+@@ -743,6 +747,7 @@ Result DeviceVK::FillFunctionTable(DescriptorHeapInterface& table) const {
      table.WriteResourceDescriptors = ::WriteResourceDescriptors;
      table.WriteSamplerDescriptors = ::WriteSamplerDescriptors;
      table.CmdSetDescriptorHeap = ::CmdSetDescriptorHeap;
@@ -182,7 +182,7 @@ index 2d41c93..7b0bc1d 100644
      return Result::SUCCESS;
  }
 diff --git a/Source/VK/PipelineLayoutVK.h b/Source/VK/PipelineLayoutVK.h
-index 6a8dc4f..c79d16c 100644
+index 3456452..cba8654 100644
 --- a/Source/VK/PipelineLayoutVK.h
 +++ b/Source/VK/PipelineLayoutVK.h
 @@ -20,6 +20,7 @@ struct BindingInfo {
@@ -201,7 +201,7 @@ index 6a8dc4f..c79d16c 100644
      Vector<RootConstantDesc> rootConstants;
      Vector<RootDescriptorDesc> rootDescriptors;
      Vector<RootSamplerDesc> rootSamplers;
-@@ -66,7 +68,7 @@ struct PipelineLayoutVK final : public DebugNameBase {
+@@ -59,7 +61,7 @@ struct PipelineLayoutVK final : public DebugNameBase {
      }
  
      inline uint32_t GetDescriptorHeapMappingMaxNum() const {
@@ -210,19 +210,19 @@ index 6a8dc4f..c79d16c 100644
      }
  
      inline uint32_t GetDescriptorHeapSamplerMaxNum() const {
-@@ -94,6 +96,7 @@ private:
-     Vector<VkDescriptorSetLayout> m_DescriptorSetLayouts;
-     Vector<VkSampler> m_ImmutableSamplers;
+@@ -92,6 +94,7 @@ private:
+     DeviceVK& m_Device;
+     VkPipelineLayout m_Handle = VK_NULL_HANDLE;
      StageBits m_ShaderStages = StageBits::NONE;
 +    uint32_t m_DescriptorHeapTableMappingNum = 0;
      bool m_IsDescriptorHeap = false;
  };
  
 diff --git a/Source/VK/PipelineLayoutVK.hpp b/Source/VK/PipelineLayoutVK.hpp
-index ad90ff0..69bf666 100644
+index bb9e698..e762e91 100644
 --- a/Source/VK/PipelineLayoutVK.hpp
 +++ b/Source/VK/PipelineLayoutVK.hpp
-@@ -21,6 +21,43 @@ static inline SamplerDesc GetEmbeddedSamplerDesc(const SamplerDesc& samplerDesc)
+@@ -20,6 +20,43 @@ static inline SamplerDesc GetEmbeddedSamplerDesc(const SamplerDesc& samplerDesc)
      return embeddedSamplerDesc;
  }
  
@@ -265,8 +265,8 @@ index ad90ff0..69bf666 100644
 +
  PipelineLayoutVK::~PipelineLayoutVK() {
      const auto& vk = m_Device.GetDispatchTable();
-     const auto allocationCallbacks = m_Device.GetVkAllocationCallbacks();
-@@ -58,7 +95,7 @@ Result PipelineLayoutVK::Create(const PipelineLayoutDesc& pipelineLayoutDesc) {
+     auto allocationCallbacks = m_Device.GetVkAllocationCallbacks();
+@@ -57,7 +94,7 @@ Result PipelineLayoutVK::Create(const PipelineLayoutDesc& pipelineLayoutDesc) {
      bindingOffsets[(size_t)DescriptorType::ACCELERATION_STRUCTURE] = vkBindingOffsets.tRegister;
  
      const PipelineLayoutBits directlyIndexed = PipelineLayoutBits::SAMPLER_HEAP_DIRECTLY_INDEXED | PipelineLayoutBits::RESOURCE_HEAP_DIRECTLY_INDEXED;
@@ -275,7 +275,7 @@ index ad90ff0..69bf666 100644
      if (m_IsDescriptorHeap) {
          m_BindingInfo.rootRegisterSpace = pipelineLayoutDesc.rootRegisterSpace;
          if (pipelineLayoutDesc.rootConstantNum)
-@@ -68,6 +105,21 @@ Result PipelineLayoutVK::Create(const PipelineLayoutDesc& pipelineLayoutDesc) {
+@@ -67,6 +104,21 @@ Result PipelineLayoutVK::Create(const PipelineLayoutDesc& pipelineLayoutDesc) {
          if (pipelineLayoutDesc.rootSamplerNum)
              m_BindingInfo.rootSamplers.insert(m_BindingInfo.rootSamplers.end(), pipelineLayoutDesc.rootSamplers, pipelineLayoutDesc.rootSamplers + pipelineLayoutDesc.rootSamplerNum);
  
@@ -297,7 +297,7 @@ index ad90ff0..69bf666 100644
          m_BindingInfo.pushConstants.reserve(pipelineLayoutDesc.rootConstantNum);
          m_BindingInfo.pushDescriptors.reserve(pipelineLayoutDesc.rootDescriptorNum);
  
-@@ -78,12 +130,27 @@ Result PipelineLayoutVK::Create(const PipelineLayoutDesc& pipelineLayoutDesc) {
+@@ -77,12 +129,27 @@ Result PipelineLayoutVK::Create(const PipelineLayoutDesc& pipelineLayoutDesc) {
              offset += rootConstantDesc.size;
          }
  
@@ -325,7 +325,7 @@ index ad90ff0..69bf666 100644
          m_BindingInfo.rootSamplerBindingOffset = pipelineLayoutDesc.rootDescriptorNum;
          m_BindingInfo.ignoreGlobalSPIRVOffsets = ignoreGlobalSPIRVOffsets;
  
-@@ -303,6 +370,46 @@ uint32_t PipelineLayoutVK::SetupDescriptorHeapMappings(VkShaderStageFlagBits sta
+@@ -307,6 +374,46 @@ uint32_t PipelineLayoutVK::SetupDescriptorHeapMappings(VkShaderStageFlagBits sta
          samplerNum++;
      }
  
@@ -373,10 +373,10 @@ index ad90ff0..69bf666 100644
  }
  
 diff --git a/Source/Validation/CommandBufferVal.h b/Source/Validation/CommandBufferVal.h
-index 89fa6bb..fe85781 100644
+index c4ef445..4d867c0 100644
 --- a/Source/Validation/CommandBufferVal.h
 +++ b/Source/Validation/CommandBufferVal.h
-@@ -62,6 +62,7 @@ struct CommandBufferVal final : public ObjectVal {
+@@ -58,6 +58,7 @@ struct CommandBufferVal final : public ObjectVal {
      void SetPipeline(const Pipeline& pipeline);
      void SetDescriptorPool(const DescriptorPool& descriptorPool);
      void SetDescriptorHeap(const DescriptorHeap& descriptorHeap);
@@ -385,10 +385,10 @@ index 89fa6bb..fe85781 100644
      void SetRootConstants(const SetRootConstantsDesc& setRootConstantsDesc);
      void SetRootDescriptor(const SetRootDescriptorDesc& setRootDescriptorDesc);
 diff --git a/Source/Validation/CommandBufferVal.hpp b/Source/Validation/CommandBufferVal.hpp
-index 515b07a..569d654 100644
+index ff6031d..ac1b909 100644
 --- a/Source/Validation/CommandBufferVal.hpp
 +++ b/Source/Validation/CommandBufferVal.hpp
-@@ -945,6 +945,15 @@ NRI_INLINE void CommandBufferVal::SetDescriptorHeap(const DescriptorHeap& descri
+@@ -885,6 +885,15 @@ NRI_INLINE void CommandBufferVal::SetDescriptorHeap(const DescriptorHeap& descri
      m_Device.GetDescriptorHeapInterfaceImpl().CmdSetDescriptorHeap(*GetImpl(), descriptorHeap);
  }
  
@@ -405,10 +405,10 @@ index 515b07a..569d654 100644
      NRI_RETURN_ON_FAILURE(&m_Device, m_IsRecordingStarted, ReturnVoid(), "the command buffer must be in the recording state");
      NRI_RETURN_ON_FAILURE(&m_Device, m_PipelineLayout, ReturnVoid(), "'SetPipelineLayout' has not been called");
 diff --git a/Source/Validation/DeviceVal.hpp b/Source/Validation/DeviceVal.hpp
-index 525ca65..b8c0163 100644
+index f54bd6e..4961f99 100644
 --- a/Source/Validation/DeviceVal.hpp
 +++ b/Source/Validation/DeviceVal.hpp
-@@ -579,9 +579,13 @@ NRI_INLINE Result DeviceVal::CreatePipelineLayout(const PipelineLayoutDesc& pipe
+@@ -1519,9 +1519,13 @@ NRI_INLINE Result DeviceVal::CreatePipelineLayout(const PipelineLayoutDesc& pipe
  
      NRI_RETURN_ON_FAILURE(this, pipelineLayoutDesc.descriptorSetNum == 0 || pipelineLayoutDesc.descriptorSets != nullptr, Result::INVALID_ARGUMENT, "'descriptorSets' is NULL");
  
@@ -422,9 +422,9 @@ index 525ca65..b8c0163 100644
 +    // (set, binding) entries directly without VkDescriptorSetLayout uniqueness constraints.
 +    const bool isRegisterSpaceUnique = deviceDesc.graphicsAPI != GraphicsAPI::D3D11 && deviceDesc.graphicsAPI != GraphicsAPI::D3D12 && !isVkDescriptorHeap;
      Scratch<uint32_t> spaces = NRI_ALLOCATE_SCRATCH(*this, uint32_t, pipelineLayoutDesc.descriptorSetNum);
- 
      uint32_t rangeNum = 0;
-@@ -665,8 +669,9 @@ NRI_INLINE Result DeviceVal::CreatePipelineLayout(const PipelineLayoutDesc& pipe
+     for (uint32_t i = 0; i < pipelineLayoutDesc.descriptorSetNum; i++) {
+@@ -1604,8 +1608,9 @@ NRI_INLINE Result DeviceVal::CreatePipelineLayout(const PipelineLayoutDesc& pipe
      NRI_RETURN_ON_FAILURE(this, rootConstantSize <= UINT32_MAX, Result::INVALID_ARGUMENT, "total size of root constants exceeds UINT32_MAX");
  
      PipelineLayoutSettingsDesc origSettings = {};
@@ -437,10 +437,10 @@ index 525ca65..b8c0163 100644
  
      origSettings.descriptorSetNum = pipelineLayoutDesc.descriptorSetNum;
 diff --git a/Source/Validation/ImplVal.cpp b/Source/Validation/ImplVal.cpp
-index ac975a3..1d4e364 100644
+index 6f246f3..01b6a2e 100644
 --- a/Source/Validation/ImplVal.cpp
 +++ b/Source/Validation/ImplVal.cpp
-@@ -1239,6 +1239,12 @@ static void NRI_CALL CmdSetDescriptorHeap(CommandBuffer& commandBuffer, const De
+@@ -1231,6 +1231,12 @@ static void NRI_CALL CmdSetDescriptorHeap(CommandBuffer& commandBuffer, const De
      commandBufferVal.SetDescriptorHeap(*descriptorHeapVal.GetImpl());
  }
  
@@ -453,7 +453,7 @@ index ac975a3..1d4e364 100644
  Result DeviceVal::FillFunctionTable(DescriptorHeapInterface& table) const {
      if (!m_IsExtSupported.descriptorHeap)
          return Result::UNSUPPORTED;
-@@ -1248,6 +1254,7 @@ Result DeviceVal::FillFunctionTable(DescriptorHeapInterface& table) const {
+@@ -1240,6 +1246,7 @@ Result DeviceVal::FillFunctionTable(DescriptorHeapInterface& table) const {
      table.WriteResourceDescriptors = ::WriteResourceDescriptors;
      table.WriteSamplerDescriptors = ::WriteSamplerDescriptors;
      table.CmdSetDescriptorHeap = ::CmdSetDescriptorHeap;

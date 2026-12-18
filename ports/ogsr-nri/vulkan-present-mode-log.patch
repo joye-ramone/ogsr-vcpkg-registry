@@ -1,7 +1,8 @@
 diff --git a/Source/VK/SwapChainVK.hpp b/Source/VK/SwapChainVK.hpp
+index 4b42c49..54bb088 100644
 --- a/Source/VK/SwapChainVK.hpp
 +++ b/Source/VK/SwapChainVK.hpp
-@@ -471,6 +471,17 @@ Result SwapChainVK::Create(const SwapChainDesc& swapChainDesc) {
+@@ -478,6 +478,17 @@ Result SwapChainVK::Create(const SwapChainDesc& swapChainDesc) {
          // Create
          VkResult vkResult = vk.CreateSwapchainKHR(m_Device, &swapchainInfo, m_Device.GetVkAllocationCallbacks(), &m_Handle);
          NRI_RETURN_ON_BAD_VKRESULT(&m_Device, vkResult, "vkCreateSwapchainKHR");
