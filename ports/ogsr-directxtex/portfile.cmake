@@ -13,8 +13,8 @@ vcpkg_check_linkage(ONLY_STATIC_LIBRARY)
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO microsoft/DirectXTex
-    REF a8e5dbf42909aeeb9fcf9c2ae399ae3c06737379
-    SHA512 bd92fdce2c64cf44f45c502974a217cab7a2aca77995cbcda62d1f85c3747b4ff845badf88dfbf337dd7fb6d3d86d01c4b41568e8b35f250704dc2f18afdeabb
+    REF 95231b6eec2af31d74ef71454059efcac9402849
+    SHA512 a31ef6ef6c7fc0e17595f077b91ec7ff9c37eafd9ea756f92188b08e6ccee6036153c12af203a1f0ed01ae37775f51507081482eae2d04259d0d5ea410c223c6
     HEAD_REF main
     PATCHES
         load-dds-stream.patch

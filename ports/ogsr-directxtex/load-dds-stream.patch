@@ -1,8 +1,8 @@
 diff --git a/Auxiliary/DirectXTexEXR.cpp b/Auxiliary/DirectXTexEXR.cpp
-index 2ab883e..4daf6c3 100644
+index fdd3ee0..4b0804f 100644
 --- a/Auxiliary/DirectXTexEXR.cpp
 +++ b/Auxiliary/DirectXTexEXR.cpp
-@@ -63,10 +63,10 @@ using PackedVector::XMHALF4;
+@@ -64,10 +64,10 @@ using PackedVector::XMHALF4;
  
  namespace
  {
@@ -10,12 +10,12 @@ index 2ab883e..4daf6c3 100644
 +    class EXRInputStream : public Imf::IStream
      {
      public:
--        InputStream(const uint8_t* data, size_t size)
-+        EXRInputStream(const uint8_t* data, size_t size)
+-        InputStream(uint8_t const* data, size_t size)
++        EXRInputStream(uint8_t const* data, size_t size)
              : IStream("InputStream"),
                m_DataPtr(data),
                m_DataSize(size),
-@@ -458,7 +458,7 @@ _Use_decl_annotations_ HRESULT DirectX::LoadFromEXRMemory(const uint8_t* pSource
+@@ -477,7 +477,7 @@ _Use_decl_annotations_ HRESULT DirectX::LoadFromEXRMemory(uint8_t const* pSource
      if (!pSource || !size)
          return E_INVALIDARG;
  
@@ -25,7 +25,7 @@ index 2ab883e..4daf6c3 100644
  
  //-------------------------------------------------------------------------------------
 diff --git a/DirectXTex/DirectXTex.h b/DirectXTex/DirectXTex.h
-index 03c0ebf..f507d84 100644
+index bbaca87..14e088e 100644
 --- a/DirectXTex/DirectXTex.h
 +++ b/DirectXTex/DirectXTex.h
 @@ -614,12 +614,29 @@ namespace DirectX
@@ -71,10 +71,10 @@ index 03c0ebf..f507d84 100644
          _In_ DDS_FLAGS                                                      flags,
          _Out_opt_ TexMetadata*                                              metadata,
 diff --git a/DirectXTex/DirectXTexDDS.cpp b/DirectXTex/DirectXTexDDS.cpp
-index 08f9c0e..a0f6c29 100644
+index c6d0a20..d903b04 100644
 --- a/DirectXTex/DirectXTexDDS.cpp
 +++ b/DirectXTex/DirectXTexDDS.cpp
-@@ -2072,6 +2072,174 @@ _Use_decl_annotations_ HRESULT DirectX::LoadFromDDSMemoryEx(const uint8_t* pSour
+@@ -2072,6 +2072,174 @@ _Use_decl_annotations_ HRESULT DirectX::LoadFromDDSMemoryEx(uint8_t const* pSour
      return S_OK;
  }
  
